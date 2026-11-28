@@ -3,22 +3,13 @@ import { db } from "../index.js";
 import { refreshTokens } from "../schema/refreshTokens.sql.js";
 import { assertUUID, firstOrUndefined } from "./utils.js";
 
-// Upsert on user_id: rotating a refresh token (login or refresh) replaces
-// the single row, so the previously issued token stops matching and is
-// effectively revoked.
 export async function createRefreshToken(
   userId: string,
   tokenHash: string,
   expiresAt: Date,
 ): Promise<void> {
   assertUUID(userId);
-  await db
-    .insert(refreshTokens)
-    .values({ userId, tokenHash, expiresAt })
-    .onConflictDoUpdate({
-      target: refreshTokens.userId,
-      set: { tokenHash, expiresAt, revoked: false },
-    });
+  await db.insert(refreshTokens).values({ userId, tokenHash, expiresAt });
 }
 
 // Returns the owning user id only while the token is active: revoked or
@@ -39,10 +30,23 @@ export async function getUserIdByRefreshToken(
   return firstOrUndefined(result)?.userId;
 }
 
-export async function revokeRefreshToken(userId: string): Promise<void> {
+export async function revokeAllRefreshTokens(userId: string): Promise<void> {
   assertUUID(userId);
   await db
     .update(refreshTokens)
     .set({ revoked: true })
     .where(eq(refreshTokens.userId, userId));
+}
+
+export async function revokeRefreshToken(
+  userId: string,
+  hash: string,
+): Promise<void> {
+  assertUUID(userId);
+  await db
+    .update(refreshTokens)
+    .set({ revoked: true })
+    .where(
+      and(eq(refreshTokens.userId, userId), eq(refreshTokens.tokenHash, hash)),
+    );
 }

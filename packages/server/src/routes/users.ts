@@ -7,6 +7,7 @@ import {
   usersRefresh,
   usersRegister,
   usersSelfUpdate,
+  usersLogoutAllDevices,
 } from "../controllers/users.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
@@ -37,6 +38,11 @@ userRouter.patch("/", requireAuth, asyncHandler(usersSelfUpdate));
 userRouter.post("/register", asyncHandler(usersRegister));
 userRouter.post("/login", asyncHandler(usersLogin));
 userRouter.post("/logout", requireAuth, asyncHandler(usersLogout));
+userRouter.post(
+  "/logout_all",
+  requireAuth,
+  asyncHandler(usersLogoutAllDevices),
+);
 userRouter.post("/refresh", asyncHandler(usersRefresh));
 
 export default userRouter;

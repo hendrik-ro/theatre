@@ -50,6 +50,13 @@
       "when": 1795724146353,
       "tag": "0006_wild_pestilence",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795867569341,
+      "tag": "0007_unusual_kulan_gath",
+      "breakpoints": true
     }
   ]
 }

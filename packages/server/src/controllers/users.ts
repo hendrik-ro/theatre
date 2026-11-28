@@ -22,6 +22,7 @@ import { requestId, requireUser } from "./helpers.js";
 import { issueTokens } from "../auth/issueTokens.js";
 import {
   getUserIdByRefreshToken,
+  revokeAllRefreshTokens,
   revokeRefreshToken,
 } from "../db/queries/refreshTokens.js";
 import {
@@ -93,7 +94,10 @@ export const usersLogin: AsyncRequestHandler = async (req, res) => {
 
 export const usersLogout: AsyncRequestHandler = async (req, res) => {
   const user = requireUser(req);
-  await revokeRefreshToken(user.id);
+  const token = getCookie(REFRESH_COOKIE_NAME, req.headers.cookie);
+  if (!token) throw new HttpError(401, "Authorization required");
+  const hash = hashToken(token);
+  await revokeRefreshToken(user.id, hash);
   clearAuthCookies(res);
 
   logEvent("user_logout", {
@@ -102,6 +106,19 @@ export const usersLogout: AsyncRequestHandler = async (req, res) => {
   });
 
   res.status(200).json({ message: "Logged out" });
+};
+
+export const usersLogoutAllDevices: AsyncRequestHandler = async (req, res) => {
+  const user = requireUser(req);
+  await revokeAllRefreshTokens(user.id);
+  clearAuthCookies(res);
+
+  logEvent("user_logout_all_devices", {
+    requestId: requestId(res),
+    username: user.username,
+  });
+
+  res.sendStatus(204);
 };
 
 export const usersSelf: AsyncRequestHandler = async (req, res) => {
@@ -137,6 +154,8 @@ export const usersRefresh: AsyncRequestHandler = async (req, res) => {
     throw new HttpError(401, "Invalid refresh token");
   }
 
+  const hash = hashToken(token);
+  await revokeRefreshToken(user.id, hash);
   await issueTokens(res, user);
 
   logEvent("token_refresh", {
@@ -169,7 +188,7 @@ export const usersSelfUpdate: AsyncRequestHandler = async (req, res) => {
       throw new HttpError(401, "Invalid credentials");
     }
     passwordHash = await hashPassword(password);
-    await revokeRefreshToken(user.id);
+    await revokeAllRefreshTokens(user.id);
   }
   const updatedUser = await updateUser(user.id, {
     username,

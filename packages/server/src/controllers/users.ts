@@ -1,4 +1,8 @@
-import { userLoginSchema, userRegistrationSchema } from "@theatre/shared";
+import {
+  userLoginSchema,
+  userRegistrationSchema,
+  userSelfUpdateSchema,
+} from "@theatre/shared";
 import type { AsyncRequestHandler } from "../utils/asyncHandler.js";
 import {
   DUMMY_HASH,
@@ -11,12 +15,14 @@ import {
   getUserById,
   getUserByUsername,
   setLastLogin,
+  updateUser,
 } from "../db/queries/users.js";
 import { logEvent } from "../logger.js";
 import { requestId, requireUser } from "./helpers.js";
 import { issueTokens } from "../auth/issueTokens.js";
 import {
   getUserIdByRefreshToken,
+  revokeAllRefreshTokens,
   revokeRefreshToken,
 } from "../db/queries/refreshTokens.js";
 import {
@@ -42,7 +48,9 @@ export const usersRegister: AsyncRequestHandler = async (req, res) => {
   await issueTokens(res, newUser);
   await setLastLogin(newUser.id);
 
-  res.status(201).json({ message: `User ${newUser.username} created` });
+  const { passwordHash: _hash, firstAdmin: _firstAdmin, ...user } = newUser;
+
+  res.status(201).json({ user });
 };
 
 export const usersLogin: AsyncRequestHandler = async (req, res) => {
@@ -86,7 +94,10 @@ export const usersLogin: AsyncRequestHandler = async (req, res) => {
 
 export const usersLogout: AsyncRequestHandler = async (req, res) => {
   const user = requireUser(req);
-  await revokeRefreshToken(user.id);
+  const token = getCookie(REFRESH_COOKIE_NAME, req.headers.cookie);
+  if (!token) throw new HttpError(401, "Authorization required");
+  const hash = hashToken(token);
+  await revokeRefreshToken(user.id, hash);
   clearAuthCookies(res);
 
   logEvent("user_logout", {
@@ -97,7 +108,20 @@ export const usersLogout: AsyncRequestHandler = async (req, res) => {
   res.status(200).json({ message: "Logged out" });
 };
 
-export const usersMe: AsyncRequestHandler = async (req, res) => {
+export const usersLogoutAllDevices: AsyncRequestHandler = async (req, res) => {
+  const user = requireUser(req);
+  await revokeAllRefreshTokens(user.id);
+  clearAuthCookies(res);
+
+  logEvent("user_logout_all_devices", {
+    requestId: requestId(res),
+    username: user.username,
+  });
+
+  res.sendStatus(204);
+};
+
+export const usersSelf: AsyncRequestHandler = async (req, res) => {
   const user = requireUser(req);
   res.status(200).json({ user });
 };
@@ -130,6 +154,8 @@ export const usersRefresh: AsyncRequestHandler = async (req, res) => {
     throw new HttpError(401, "Invalid refresh token");
   }
 
+  const hash = hashToken(token);
+  await revokeRefreshToken(user.id, hash);
   await issueTokens(res, user);
 
   logEvent("token_refresh", {
@@ -138,4 +164,42 @@ export const usersRefresh: AsyncRequestHandler = async (req, res) => {
   });
 
   res.status(200).json({ message: "Token refreshed" });
+};
+
+export const usersSelfUpdate: AsyncRequestHandler = async (req, res) => {
+  const user = requireUser(req);
+  const { username, email, password, currentPassword } =
+    userSelfUpdateSchema.parse(req.body);
+  let passwordHash: string | undefined = undefined;
+  if (password) {
+    // changing the password requires proving the current one (the refine in
+    // userSelfUpdateSchema guarantees presence; verify guards its value)
+    const fullUser = await getUserById(user.id);
+    if (!fullUser) throw new HttpError(404, "User not found");
+    const matches = await verifyPassword(
+      currentPassword ?? "",
+      fullUser.passwordHash,
+    );
+    if (!matches) {
+      logEvent("password_change_fail", {
+        requestId: requestId(res),
+        username: user.username,
+      });
+      throw new HttpError(401, "Invalid credentials");
+    }
+    passwordHash = await hashPassword(password);
+    await revokeAllRefreshTokens(user.id);
+  }
+  const updatedUser = await updateUser(user.id, {
+    username,
+    email,
+    passwordHash,
+  });
+
+  if (password) {
+    await issueTokens(res, updatedUser);
+  }
+
+  const { passwordHash: _hash, ...responseUser } = updatedUser;
+  res.status(200).json(responseUser);
 };

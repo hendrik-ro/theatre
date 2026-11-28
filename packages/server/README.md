@@ -38,11 +38,12 @@ Layer rules:
 header or cookie) resolves `req.user`; without one the request proceeds
 unauthenticated. Per-route guards decide the rest:
 
-| Guard                | Effect                                 |
-| -------------------- | -------------------------------------- |
-| `requireAuth`        | 401 unless `req.user`                  |
-| `requireAdmin`       | 401 unauthenticated, 403 non-admin     |
-| `requireAdminOrSelf` | 403 unless admin or the addressed user |
+| Guard                | Effect                                            |
+| -------------------- | ------------------------------------------------- |
+| `requireAuth`        | 401 unless `req.user`                             |
+| `requireAdmin`       | 401 unauthenticated, 403 unless admin or super    |
+| `requireSuper`       | 401 unauthenticated, 403 unless super             |
+| `requireAdminOrSelf` | 403 unless admin (or super) or the addressed user |
 
 ### Error handling
 
@@ -77,16 +78,18 @@ All bodies and responses are JSON. Mounted at `index.ts`.
 
 ### Users
 
-| Method + path                      | Auth           | Success                            |
-| ---------------------------------- | -------------- | ---------------------------------- |
-| `POST /users/register`             | public         | 201, sets auth cookies             |
-| `POST /users/login`                | public         | 200 `{ user }`, sets auth cookies  |
-| `POST /users/refresh`              | refresh cookie | 200, rotates token pair            |
-| `POST /users/logout`               | user           | 200, revokes refresh token         |
-| `GET /users`                       | user           | 200 `{ user }` (self)              |
-| `GET /users/watchlist`             | user           | 200 `MoviesPaginated`, self-scoped |
-| `POST /users/watchlist/:movieId`   | user           | 204, idempotent                    |
-| `DELETE /users/watchlist/:movieId` | user           | 204, idempotent                    |
+| Method + path                      | Auth           | Success                                         |
+| ---------------------------------- | -------------- | ----------------------------------------------- |
+| `POST /users/register`             | public         | 201, sets auth cookies                          |
+| `POST /users/login`                | public         | 200 `{ user }`, sets auth cookies               |
+| `POST /users/refresh`              | refresh cookie | 200, rotates token pair                         |
+| `POST /users/logout`               | user           | 200, revokes the calling device's refresh token |
+| `POST /users/logout_all`           | user           | 204, revokes all of the user's refresh tokens   |
+| `PATCH /users`                     | user           | 200 `{ user }`, self-update                     |
+| `GET /users`                       | user           | 200 `{ user }` (self)                           |
+| `GET /users/watchlist`             | user           | 200 `MoviesPaginated`, self-scoped              |
+| `POST /users/watchlist/:movieId`   | user           | 204, idempotent                                 |
+| `DELETE /users/watchlist/:movieId` | user           | 204, idempotent                                 |
 
 ### Movies
 
@@ -123,23 +126,27 @@ Paginated responses are `{ movies, page, limit, total, totalPages }`.
   enforced token types. Access is accepted as cookie (`theatre.jwt`) or Bearer
   header; the refresh token travels only as cookie (`theatre.refresh`).
   Cookies are httpOnly, SameSite=Lax, Secure in production.
-- Refresh tokens are stored as SHA-256 hashes, one per user, rotated on every
-  login and refresh (rotation replaces the row, revoking the prior token) and
-  revoked on logout.
-- The first registered user becomes admin via an atomic bootstrap claim in
-  the same transaction as the insert; no seed script exists.
+- Refresh tokens are stored as SHA-256 hashes, one per device/session, so a
+  user can be logged in from several devices at once. Every login and refresh
+  issues a new row; rotation revokes the presented token before the replacement
+  is issued, so a replayed (stolen) refresh token cannot refresh. Logout
+  revokes only the calling device's token; `logout_all` (and a password
+  change) revokes every token of the user. Outstanding access JWTs are
+  stateless and stay valid until natural expiry.
+- The first registered user becomes super (admin-tier) via an atomic bootstrap
+  claim in the same transaction as the insert; no seed script exists.
 
 ## Database
 
 PostgreSQL, accessed through Drizzle ORM. Tables:
 
-| Table            | Purpose                                             |
-| ---------------- | --------------------------------------------------- |
-| `users`          | credentials, role (user/admin), timestamps          |
-| `refresh_tokens` | active refresh token per user (hashed)              |
-| `movies`         | catalog entries incl. optional year, runtime, genre |
-| `movie_ratings`  | one rating (1–10) per user per movie, composite PK  |
-| `bootstrap`      | first-admin claim flag                              |
+| Table            | Purpose                                                |
+| ---------------- | ------------------------------------------------------ |
+| `users`          | credentials, role (user/admin/super), timestamps       |
+| `refresh_tokens` | active refresh tokens, one per device/session (hashed) |
+| `movies`         | catalog entries incl. optional year, runtime, genre    |
+| `movie_ratings`  | one rating (1–10) per user per movie, composite PK     |
+| `bootstrap`      | first-admin claim flag                                 |
 
 Integrity (unique keys, composite primary keys, CHECK constraints) is
 enforced at the database level; CHECK literals are derived from
@@ -198,7 +205,8 @@ Coverage spans two layers: the query layer (`tests/db/`) and the HTTP
 surface (`tests/http/`) — the latter runs supertest against the exported
 `app`, covering every endpoint's happy path, auth gates, and validation
 failures, including the auth cookie lifecycle (register, login, refresh
-rotation, logout revocation).
+rotation, logout revocation) and multi-device session isolation (per-device
+logout, logout-all, cross-user isolation).
 
 ## Conventions
 

@@ -48,3 +48,15 @@ export function setCookies(res: {
   if (typeof raw === "string") return [raw];
   return [];
 }
+
+// Raw Set-Cookie value of the refresh cookie. Replaying this string is the
+// only reliable way to test DB revocation: an agent's cookie jar loses the
+// cookie on logout (clearAuthCookies), so a jar-based refresh 401 proves
+// only "cookie missing", not "token revoked".
+export function refreshCookieOf(res: {
+  headers: Record<string, unknown>;
+}): string {
+  const cookie = setCookies(res).find((c) => c.startsWith("theatre.refresh"));
+  if (!cookie) throw new Error("no refresh cookie was set");
+  return cookie;
+}

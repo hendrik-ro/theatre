@@ -31,8 +31,9 @@ just feature code, but the surrounding engineering:
   mapping every failure mode to consistent JSON responses
 - **Authentication from scratch** — Argon2 password hashing, a JWT
   access/refresh token pair with rotation in HTTP-only cookies, enforced token
-  types, refresh tokens stored only as hashes, role-based authorization
-  (user / admin), and a race-free first-admin bootstrap claimed in the same
+  types, refresh tokens stored only as hashes (one per device/session, revoked
+  per device or all at once), role-based authorization (user / admin / super),
+  and a race-free first-admin bootstrap claimed in the same
   transaction as the first user record — no seed script, no auth framework;
   the scheme is implemented by hand
 - **Real data integrity** — PostgreSQL with Drizzle ORM, schema-as-code,
@@ -184,6 +185,10 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
 1. **Server development** — rebuilt in small logical steps; work is done
    mostly by hand:
    - users & authentication — done, covered by the test suites
+   - session management — done: one refresh token per device/session, revoked
+     per device (logout), all at once (logout from all devices), and on
+     password change; rotation revokes the presented token so a replayed
+     token cannot refresh; covered by multi-device session tests
    - movies — done: schema, queries, pagination/filtering/sorting, and CRUD
      routes
    - ratings — movie ratings done as a `movies` sub-resource
@@ -194,23 +199,18 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
      (`GET|POST|DELETE /users/watchlist[/:movieId]`)
 2. **Shared models** — declaring the API contract as Zod schemas, by hand;
    users, movies, and ratings are in place
-3. **Session management** — evolve the refresh-token model from one token per
-   user to one token per device/session:
-   - refresh tokens can be revoked by specific session
-   - logout removes only the affected refresh token
-   - users can log out from all devices in one action
-4. **Admin tools** —
+3. **Admin tools** —
    - revoke a user's refresh tokens
    - change a user's role
    - govern movie writes (currently any authenticated user may create and
      edit movies, only admins delete — to be finalized with the roles rework)
-5. **New features** — once parity with the previous implementation is
+4. **New features** — once parity with the previous implementation is
    reached, starting with a Series data model — TV programs, separate from
    movies, structured into seasons and episodes. Episodes are rateable
    individually (`episode_ratings`, mirroring `movie_ratings`); series and
    season ratings are derived as the average of their episodes' ratings, not
    stored or settable
-6. **Client development** — rebuilding the React SPA on top of the finished
+5. **Client development** — rebuilding the React SPA on top of the finished
    server and shared contract; AI-driven implementation with manual review
 
 ## Versioning

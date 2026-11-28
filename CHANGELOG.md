@@ -1,3 +1,18 @@
+# [1.5.0](https://github.com/hendrik-ro/theatre/compare/v1.4.0...v1.5.0) (2026-11-28)
+
+
+### Bug Fixes
+
+* **server:** userUpdate on password revokes session + email to lower case ([fe00398](https://github.com/hendrik-ro/theatre/commit/fe003986402b31d4fd8775c05914a1691094142a))
+
+
+### Features
+
+* **server:** password change requires current pw ([f34c155](https://github.com/hendrik-ro/theatre/commit/f34c155aacc1dda168b36230a74194911ca8a699))
+* **server:** session mgmt one token per device ([1743ae1](https://github.com/hendrik-ro/theatre/commit/1743ae1b7c1a3f9981396ff93a5c8ec78d1b4c0f))
+* **server:** user role super user ([c4dcf4a](https://github.com/hendrik-ro/theatre/commit/c4dcf4a3a978bb8faad7013287f54feeb2502f36))
+* **server:** users self update, db query, controller, route ([6305b1c](https://github.com/hendrik-ro/theatre/commit/6305b1ccede8af617474ab9412ce9e9dee744dd3))
+
 # [1.4.0](https://github.com/hendrik-ro/theatre/compare/v1.3.0...v1.4.0) (2026-11-25)
 
 

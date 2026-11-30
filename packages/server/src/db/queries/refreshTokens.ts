@@ -50,3 +50,17 @@ export async function revokeRefreshToken(
       and(eq(refreshTokens.userId, userId), eq(refreshTokens.tokenHash, hash)),
     );
 }
+
+export async function getRefreshTokenHashesOf(
+  userId: string,
+): Promise<{ tokenHash: string; revoked: boolean }[]> {
+  assertUUID(userId);
+  const rows = await db
+    .select({
+      tokenHash: refreshTokens.tokenHash,
+      revoked: refreshTokens.revoked,
+    })
+    .from(refreshTokens)
+    .where(eq(refreshTokens.userId, userId));
+  return rows;
+}

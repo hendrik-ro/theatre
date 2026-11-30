@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/hendrik-ro/theatre/compare/v1.5.0...v1.6.0) (2026-11-30)
+
+
+### Features
+
+* **server:** admin tools promote, demote, revoke refresh tokens ([50bd1af](https://github.com/hendrik-ro/theatre/commit/50bd1af2de5f511bc1d2317bd13acc98e4fb2fe4))
+
 # [1.5.0](https://github.com/hendrik-ro/theatre/compare/v1.4.0...v1.5.0) (2026-11-28)
 
 

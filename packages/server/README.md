@@ -38,12 +38,11 @@ Layer rules:
 header or cookie) resolves `req.user`; without one the request proceeds
 unauthenticated. Per-route guards decide the rest:
 
-| Guard                | Effect                                            |
-| -------------------- | ------------------------------------------------- |
-| `requireAuth`        | 401 unless `req.user`                             |
-| `requireAdmin`       | 401 unauthenticated, 403 unless admin or super    |
-| `requireSuper`       | 401 unauthenticated, 403 unless super             |
-| `requireAdminOrSelf` | 403 unless admin (or super) or the addressed user |
+| Guard          | Effect                                         |
+| -------------- | ---------------------------------------------- |
+| `requireAuth`  | 401 unless `req.user`                          |
+| `requireAdmin` | 401 unauthenticated, 403 unless admin or super |
+| `requireSuper` | 401 unauthenticated, 403 unless super          |
 
 ### Error handling
 
@@ -57,6 +56,7 @@ maps every failure to a JSON response:
 | Token required / invalid / expired   | 401          |
 | Role required                        | 403          |
 | Resource not found                   | 404          |
+| Postgres FK violation (23503)        | 404          |
 | Postgres unique violation (23505)    | 409          |
 | Body over 16 kB                      | 413          |
 | Unhandled                            | 500 (logged) |
@@ -85,7 +85,7 @@ All bodies and responses are JSON. Mounted at `index.ts`.
 | `POST /users/refresh`              | refresh cookie | 200, rotates token pair                         |
 | `POST /users/logout`               | user           | 200, revokes the calling device's refresh token |
 | `POST /users/logout_all`           | user           | 204, revokes all of the user's refresh tokens   |
-| `PATCH /users`                     | user           | 200 `{ user }`, self-update                     |
+| `PATCH /users`                     | user           | 200 `user` (self-update)                        |
 | `GET /users`                       | user           | 200 `{ user }` (self)                           |
 | `GET /users/watchlist`             | user           | 200 `MoviesPaginated`, self-scoped              |
 | `POST /users/watchlist/:movieId`   | user           | 204, idempotent                                 |
@@ -93,15 +93,15 @@ All bodies and responses are JSON. Mounted at `index.ts`.
 
 ### Movies
 
-| Method + path                    | Auth   | Success               |
-| -------------------------------- | ------ | --------------------- |
-| `GET /movies`                    | public | 200 `MoviesPaginated` |
-| `POST /movies`                   | user   | 201 `Movie`           |
-| `GET /movies/:movieId`           | public | 200 `MovieRated`, 404 |
-| `PATCH /movies/:movieId`         | user   | 200 `Movie`, 404      |
-| `DELETE /movies/:movieId`        | admin  | 204                   |
-| `PUT /movies/:movieId/rating`    | user   | 200 `Rating` (upsert) |
-| `DELETE /movies/:movieId/rating` | user   | 204                   |
+| Method + path                    | Auth           | Success               |
+| -------------------------------- | -------------- | --------------------- |
+| `GET /movies`                    | public         | 200 `MoviesPaginated` |
+| `POST /movies`                   | user           | 201 `Movie`           |
+| `GET /movies/:movieId`           | public         | 200 `MovieRated`, 404 |
+| `PATCH /movies/:movieId`         | user           | 200 `Movie`, 404      |
+| `DELETE /movies/:movieId`        | admin or super | 204                   |
+| `PUT /movies/:movieId/rating`    | user           | 200 `Rating` (upsert) |
+| `DELETE /movies/:movieId/rating` | user           | 204                   |
 
 Authenticated GET requests additionally include the caller's `userRating` on
 movies. `GET /movies` supports:
@@ -119,6 +119,18 @@ movies. `GET /movies` supports:
 
 Paginated responses are `{ movies, page, limit, total, totalPages }`.
 
+### Admin
+
+Role model: super is bootstrap-only (first user) and permanent — no route
+writes a super's role, and there is intentionally no recovery path for a lost
+super account. Admins grow the admin set; only supers shrink it.
+
+| Method + path                  | Auth           | Success                                                     |
+| ------------------------------ | -------------- | ----------------------------------------------------------- |
+| `PATCH /admin/promote/:userId` | admin or super | 200 `user` (role → admin), 400 already admin, 404           |
+| `PATCH /admin/demote/:userId`  | super          | 200 `user` (role → user), 400 not an admin, 404             |
+| `DELETE /admin/revoke/:userId` | admin or super | 204, revokes all of the target's refresh tokens, idempotent |
+
 ## Authentication scheme
 
 - Password hashing: Argon2id (32 MB memory, time cost 3, parallelism 4).
@@ -134,7 +146,8 @@ Paginated responses are `{ movies, page, limit, total, totalPages }`.
   change) revokes every token of the user. Outstanding access JWTs are
   stateless and stay valid until natural expiry.
 - The first registered user becomes super (admin-tier) via an atomic bootstrap
-  claim in the same transaction as the insert; no seed script exists.
+  claim in the same transaction as the insert; no seed script exists. See
+  [Admin](#admin) for the role model.
 
 ## Database
 
@@ -146,6 +159,7 @@ PostgreSQL, accessed through Drizzle ORM. Tables:
 | `refresh_tokens` | active refresh tokens, one per device/session (hashed) |
 | `movies`         | catalog entries incl. optional year, runtime, genre    |
 | `movie_ratings`  | one rating (1–10) per user per movie, composite PK     |
+| `watchlists`     | one row per user per movie, composite PK               |
 | `bootstrap`      | first-admin claim flag                                 |
 
 Integrity (unique keys, composite primary keys, CHECK constraints) is
@@ -205,8 +219,9 @@ Coverage spans two layers: the query layer (`tests/db/`) and the HTTP
 surface (`tests/http/`) — the latter runs supertest against the exported
 `app`, covering every endpoint's happy path, auth gates, and validation
 failures, including the auth cookie lifecycle (register, login, refresh
-rotation, logout revocation) and multi-device session isolation (per-device
-logout, logout-all, cross-user isolation).
+rotation, logout revocation), multi-device session isolation (per-device
+logout, logout-all, cross-user isolation), and admin role management
+(promote/demote/revoke, including the super invariants).
 
 ## Conventions
 

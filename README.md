@@ -199,11 +199,10 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
      (`GET|POST|DELETE /users/watchlist[/:movieId]`)
 2. **Shared models** — declaring the API contract as Zod schemas, by hand;
    users, movies, and ratings are in place
-3. **Admin tools** —
-   - revoke a user's refresh tokens
-   - change a user's role
-   - govern movie writes (currently any authenticated user may create and
-     edit movies, only admins delete — to be finalized with the roles rework)
+3. **Admin tools** — done: revoke a user's refresh tokens, promote a user to
+   admin, demote an admin to user (super only); remaining: govern movie writes
+   (currently any authenticated user may create and edit movies, only admins
+   delete — to be finalized with the roles rework)
 4. **New features** — once parity with the previous implementation is
    reached, starting with a Series data model — TV programs, separate from
    movies, structured into seasons and episodes. Episodes are rateable

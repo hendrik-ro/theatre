@@ -13,6 +13,7 @@ import { bootstrap } from "./db/schema/bootstrap.sql.js";
 import { count } from "drizzle-orm";
 import { requestLogger } from "./logger.js";
 import moviesRouter from "./routes/movies.js";
+import adminRouter from "./routes/admin.js";
 
 const app = express();
 
@@ -62,6 +63,7 @@ app.use(requestLogger);
 app.use(asyncHandler(authenticateJWT));
 
 // Routes
+app.use("/admin", adminRouter);
 app.use("/users", userRouter);
 app.use("/movies", moviesRouter);
 

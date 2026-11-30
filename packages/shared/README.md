@@ -7,13 +7,13 @@ same definitions.
 
 ## Contents
 
-| Module                  | Exports                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| `src/models/users.ts`   | Row schema, registration/login schemas, role list (`user`/`admin`), public-view type |
-| `src/models/movies.ts`  | Row/input/update/query schemas, paginated and rated list shapes, metadata shape      |
-| `src/models/genres.ts`  | Genre enum list and schema                                                           |
-| `src/models/ratings.ts` | Rating bounds (`RATINGS`), row schema, rating input schema                           |
-| `src/index.ts`          | Barrel — consumers import from `@theatre/shared` only                                |
+| Module                  | Exports                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/models/users.ts`   | Row schema, registration/login/self-update schemas, role list (`user`/`admin`/`super`), public-view type |
+| `src/models/movies.ts`  | Row/input/update/query schemas, paginated and rated list shapes, metadata shape                          |
+| `src/models/genres.ts`  | Genre enum list and schema                                                                               |
+| `src/models/ratings.ts` | Rating bounds (`RATINGS`), row schema, rating input schema                                               |
+| `src/index.ts`          | Barrel — consumers import from `@theatre/shared` only                                                    |
 
 Constants exported here — `genres`, `userRoles`, `RATINGS`, `FIRST_MOVIE_YEAR`,
 `MOVIE_NAME`, `MOVIE_RUNTIME` — are also the source of the server's SQL CHECK

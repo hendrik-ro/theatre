@@ -14,6 +14,7 @@ import { count } from "drizzle-orm";
 import { requestLogger } from "./logger.js";
 import moviesRouter from "./routes/movies.js";
 import adminRouter from "./routes/admin.js";
+import metaRouter from "./routes/meta.js";
 
 const app = express();
 
@@ -57,6 +58,7 @@ app.get("/health", async (_req: Request, res: Response) => {
     res.status(503).json({ status: "error", db: "disconnected" });
   }
 });
+app.use("/meta", metaRouter);
 
 // Middleware
 app.use(requestLogger);

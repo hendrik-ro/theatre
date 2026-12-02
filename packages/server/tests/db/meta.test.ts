@@ -28,4 +28,15 @@ describe("getMetaData", () => {
       genres: [...genres],
     });
   });
+
+  it("returns empty table", async () => {
+    const result = await getMetaData();
+
+    expect(result).toEqual({
+      movieCount: 0,
+      moviesPerYear: [],
+      moviesPerGenre: [],
+      genres: [...genres],
+    });
+  });
 });

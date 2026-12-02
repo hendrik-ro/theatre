@@ -74,7 +74,7 @@ export function requestLogger(
   res.on("finish", () => {
     logEvent("api_request", {
       requestId,
-      path: req.path,
+      path: req.originalUrl.split("?")[0],
       method: req.method,
       status: res.statusCode,
       durationMs: Date.now() - start,

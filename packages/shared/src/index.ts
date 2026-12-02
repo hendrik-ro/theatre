@@ -41,3 +41,5 @@ export {
   type RatingValue,
   type RatingQuery,
 } from "./models/ratings.js";
+
+export { metaDataSchema, type MetaData } from "./models/meta.js";

@@ -14,6 +14,7 @@ import { count } from "drizzle-orm";
 import { requestLogger } from "./logger.js";
 import moviesRouter from "./routes/movies.js";
 import adminRouter from "./routes/admin.js";
+import metaRouter from "./routes/meta.js";
 
 const app = express();
 
@@ -56,10 +57,12 @@ app.get("/health", async (_req: Request, res: Response) => {
   } catch {
     res.status(503).json({ status: "error", db: "disconnected" });
   }
-});
+}); // public - not logged
+
+app.use(requestLogger);
+app.use("/meta", metaRouter); // public - logged
 
 // Middleware
-app.use(requestLogger);
 app.use(asyncHandler(authenticateJWT));
 
 // Routes

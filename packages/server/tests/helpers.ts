@@ -12,7 +12,12 @@ const TEST_MOVIES: MovieInput[] = [
   { name: "The Matrix", year: 1999, runtime: 136, genre: "action" },
   { name: "Inception", year: 2010, runtime: 148, genre: "action" },
   { name: "The Godfather", year: 1972, runtime: 175, genre: "drama" },
-  { name: "Schindler's List", year: 1993, runtime: 195, genre: "historical" },
+  {
+    name: "Schindler's List",
+    year: undefined,
+    runtime: 195,
+    genre: "historical",
+  }, // year: 1993 omitted for testing
   { name: "Interstellar", year: 2014, runtime: 169, genre: "drama" },
   { name: "Parasite", year: 2019, runtime: 132, genre: "drama" },
   { name: "Toy Story", year: 1995, runtime: 81, genre: "animation" },
@@ -33,7 +38,7 @@ const TEST_MOVIES: MovieInput[] = [
   { name: "Rashomon", year: 1950, runtime: 88, genre: "crime" },
   { name: "The Lord of the Rings", year: 2001, runtime: 178, genre: "fantasy" },
   { name: "Alien", year: 1979, runtime: 117, genre: "horror" },
-  { name: "The Shining", year: 1980, runtime: 146, genre: "horror" },
+  { name: "The Shining", year: undefined, runtime: 146, genre: "horror" }, // year: 1980
   {
     name: "The Good, the Bad and the Ugly",
     year: 1966,

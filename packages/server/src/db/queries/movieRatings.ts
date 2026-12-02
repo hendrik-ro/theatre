@@ -42,7 +42,8 @@ export async function getMovieRatingsTEST(
           ? eq(movieRatings.movieId, input.movieId)
           : undefined,
       ),
-    );
+    )
+    .orderBy(movieRatings.createdAt, movieRatings.movieId); // guarantee determenistic order for tests
 }
 
 export async function deleteMovieRating(

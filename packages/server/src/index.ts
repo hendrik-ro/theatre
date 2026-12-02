@@ -57,11 +57,12 @@ app.get("/health", async (_req: Request, res: Response) => {
   } catch {
     res.status(503).json({ status: "error", db: "disconnected" });
   }
-});
-app.use("/meta", metaRouter);
+}); // public - not logged
+
+app.use(requestLogger);
+app.use("/meta", metaRouter); // public - logged
 
 // Middleware
-app.use(requestLogger);
 app.use(asyncHandler(authenticateJWT));
 
 // Routes

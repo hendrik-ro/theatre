@@ -45,6 +45,15 @@ services:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
 
+  client:
+    build:
+      context: .
+      dockerfile: packages/client/Dockerfile
+    ports:
+      - "${CLIENT_PORT}:80"
+    depends_on:
+      app: { condition: service_started }
+
 volumes:
   pgdata:
   logs:

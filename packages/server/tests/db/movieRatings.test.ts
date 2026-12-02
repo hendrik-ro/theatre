@@ -152,11 +152,10 @@ describe("getMovieRatingsTEST", () => {
       rating: 7,
     });
 
-    expect(await getMovieRatingsTEST()).toMatchObject([
-      rating,
-      rating2,
-      rating3,
-    ]);
+    const result = await getMovieRatingsTEST();
+
+    expect(result).toMatchObject([rating, rating2, rating3]);
+    expect(result).toHaveLength(3);
   });
 
   it("returns all ratings by user id", async () => {

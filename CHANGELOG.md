@@ -1,3 +1,17 @@
+# [1.7.0](https://github.com/hendrik-ro/theatre/compare/v1.6.0...v1.7.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **server:** deterministic result for getMovieRatingsTEST ([aa7ca2b](https://github.com/hendrik-ro/theatre/commit/aa7ca2b54679781a811ff1a49ca832d4127e3443))
+* **server:** logs by req.originalUrl ([47f047e](https://github.com/hendrik-ro/theatre/commit/47f047e649123f6e84123fa5d09d56111ab360d2))
+
+
+### Features
+
+* **server:** endpoint GET /meta for aggregated metadata ([d6f4db5](https://github.com/hendrik-ro/theatre/commit/d6f4db599b316ec07b10f301dbfc6a794c0741ae))
+* **server:** meta data query ([8adcd98](https://github.com/hendrik-ro/theatre/commit/8adcd98fb35b1f4998d93c477d60602ca9b47ee6))
+
 # [1.6.0](https://github.com/hendrik-ro/theatre/compare/v1.5.0...v1.6.0) (2026-11-30)
 
 

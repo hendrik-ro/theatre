@@ -4,6 +4,9 @@
 # @theatre/shared compiles first because the client's prebuild step runs
 # it via the workspace (its exports point at dist/).
 FROM node:24-bookworm-slim AS build
+# VITE_* variables are inlined into the bundle at build time, not runtime.
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/client/package.json packages/client/

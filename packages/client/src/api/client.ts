@@ -35,3 +35,42 @@ export async function apiFetch<T>(
 
   return res.json() as Promise<T>;
 }
+
+// Single-flight refresh: concurrent 401s share one POST /users/refresh.
+// The server rotates the refresh cookie on every call (it revokes the
+// presented token before issuing a new one), so parallel refreshes
+// would invalidate each other and effectively log the user out.
+let refreshInFlight: Promise<boolean> | null = null;
+
+export function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = apiFetch("/users/refresh", { method: "POST" })
+      .then(() => true)
+      .catch(() => false)
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
+// For authenticated calls: on 401, try one refresh and replay the
+// request once — the rotated access cookie is sent automatically.
+// If the refresh also fails, the original 401 propagates.
+export async function authFetch<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
+  try {
+    return await apiFetch<T>(path, init);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 401 &&
+      (await refreshSession())
+    ) {
+      return apiFetch<T>(path, init);
+    }
+    throw error;
+  }
+}

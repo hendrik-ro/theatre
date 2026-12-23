@@ -18,7 +18,7 @@ its own focused documentation:
 | Package           | Path                                   | Build                                   | Contents                                                                           |
 | ----------------- | -------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
 | `@theatre/server` | [`packages/server/`](packages/server/) | `tsc -b`, runs as a Node process        | Express/PostgreSQL REST API — endpoints, architecture, auth scheme, testing, setup |
-| `@theatre/client` | `packages/client/`                     | Vite bundle served by nginx _(roadmap)_ | React SPA — features, structure, setup                                             |
+| `@theatre/client` | [`packages/client/`](packages/client/) | Vite bundle served by nginx             | React SPA — features, structure, setup                                             |
 | `@theatre/shared` | [`packages/shared/`](packages/shared/) | consumed at build time by both packages | Zod schemas and inferred TypeScript models — the API contract used by both sides   |
 
 ## Why a Portfolio Project
@@ -77,11 +77,14 @@ semantic-release for versioning.
 - Vitest + supertest for integration tests
 - helmet security headers
 
-**Client** _(roadmap)_
+**Client**
 
-- React + Vite
-- Redux Toolkit for shared state
-- Typed API client modules and feature-based structure
+- React 19 + Vite, React Router 7 (hash router)
+- Plain React Context + hooks — no state-management or data-fetching library
+- Cookie-based auth with transparent refresh-on-401, single-flighted
+- Typed API client modules that runtime-validate responses against
+  `@theatre/shared` wire schemas
+- List state (filters, sort, page) held in the URL
 - Production image served by nginx with SPA fallback
 
 ## Architecture
@@ -111,7 +114,7 @@ theatre/
 ├── tsconfig.base.json   # shared compiler settings
 └── packages/
     ├── server/
-    ├── client/          # roadmap
+    ├── client/
     └── shared/
 ```
 
@@ -210,7 +213,11 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
    season ratings are derived as the average of their episodes' ratings, not
    stored or settable
 5. **Client development** — rebuilding the React SPA on top of the finished
-   server and shared contract; AI-driven implementation with manual review
+   server and shared contract; AI-driven implementation with manual review.
+   In progress: typed API client, cookie-based auth (register/login/logout
+   with transparent refresh), movies browsing (list with URL-backed
+   filters/sort/pagination, detail page), statistics. Next: write flows
+   (add/edit movies, rating, watchlist), then a client test suite
 
 ## Versioning
 

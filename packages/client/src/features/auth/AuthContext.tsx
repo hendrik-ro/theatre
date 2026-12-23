@@ -17,6 +17,7 @@ import {
   register as registerRequest,
   type ApiUser,
 } from "../../api/users";
+import { refreshSession } from "../../api/client";
 
 type AuthStatus = "loading" | "authenticated" | "anonymous";
 
@@ -48,6 +49,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus("anonymous");
       });
   }, []);
+
+  // Keep-alive: the server treats an expired access cookie as anonymous
+  // on public endpoints (no 401 fires, personal data like userRating
+  // just disappears), so the token must be refreshed proactively.
+  // Refreshing on window focus is cheap and covers the common "tab was
+  // open overnight" case; overlapping calls are single-flighted in
+  // client.ts, and refreshSession() is a no-op when not logged in —
+  // its failure is swallowed there.
+  useEffect(() => {
+    if (status !== "authenticated") {
+      return;
+    }
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") {
+        void refreshSession();
+      }
+    };
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
+  }, [status]);
 
   const login = useCallback(async (input: unknown) => {
     setUser(await loginRequest(input));

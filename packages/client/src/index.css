@@ -136,6 +136,154 @@ body {
   color: #7c6cf0;
 }
 
+/* Movies list */
+.moviesPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+.movieFilters {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.movieFilters input,
+.movieFilters select,
+.movieFilters button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #2a2a35;
+  border-radius: 0.375rem;
+  background-color: #16161d;
+  color: #ececf1;
+  font: inherit;
+}
+
+.movieFilters input[type="search"] {
+  flex: 1 1 12rem;
+}
+
+.movieFilters button {
+  cursor: pointer;
+}
+
+.movieFilters button:hover {
+  border-color: #7c6cf0;
+}
+
+.moviesTable {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #2a2a35;
+  border-radius: 0.75rem;
+  background-color: #16161d;
+  font-size: 0.9375rem;
+}
+
+.moviesTable th,
+.moviesTable td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.moviesTable th {
+  color: #9a9aad;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #2a2a35;
+}
+
+.moviesTable tbody tr:hover {
+  background-color: #1c1c25;
+}
+
+.moviesTable a {
+  color: #ececf1;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.moviesTable a:hover {
+  color: #7c6cf0;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pagination button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #2a2a35;
+  border-radius: 0.375rem;
+  background: none;
+  color: #ececf1;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  border-color: #7c6cf0;
+}
+
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pagination span {
+  color: #9a9aad;
+  font-size: 0.875rem;
+}
+
+/* Movie detail */
+.movieDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+.movieDetail a {
+  color: #7c6cf0;
+  text-decoration: none;
+}
+
+.movieFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.movieFacts div {
+  padding: 0.875rem 1rem;
+  border: 1px solid #2a2a35;
+  border-radius: 0.75rem;
+  background-color: #16161d;
+}
+
+.movieFacts dt {
+  color: #9a9aad;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+
+.movieFacts dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
 /* Statistics */
 .statistics {
   display: flex;

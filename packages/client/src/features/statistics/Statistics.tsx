@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
 import type { MetaData } from "@theatre/shared";
 import { fetchMetaData } from "../../api/meta";
+import { useApi } from "../../hooks/useApi";
 
 interface Bar {
   label: string;
@@ -66,41 +66,19 @@ function BarChart({ title, bars }: { title: string; bars: Bar[] }) {
 }
 
 export default function Statistics() {
-  const [meta, setMeta] = useState<MetaData | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-
-  const load = useCallback(() => {
-    fetchMetaData()
-      .then((data) => setMeta(data))
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err : new Error(String(err)));
-      });
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  // Retry shows the loading state again, then refetches. The state
-  // resets live here (an event), not in the effect — oxlint flags a
-  // synchronous setState inside an effect.
-  function retry() {
-    setMeta(null);
-    setError(null);
-    load();
-  }
+  const { data: meta, error, loading, reload } = useApi(fetchMetaData, "");
 
   if (error) {
     return (
       <section className="statistics">
         <h2>Statistics</h2>
         <p>Could not load statistics: {error.message}</p>
-        <button onClick={retry}>Retry</button>
+        <button onClick={reload}>Retry</button>
       </section>
     );
   }
 
-  if (!meta) {
+  if (loading || !meta) {
     return (
       <section className="statistics">
         <h2>Statistics</h2>

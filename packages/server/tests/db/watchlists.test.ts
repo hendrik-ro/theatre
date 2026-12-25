@@ -91,8 +91,20 @@ describe("watchlist via getMovies", () => {
     const watchlist = await getMovies({}, user.id, user.id);
     expect(watchlist).toEqual({
       movies: expect.arrayContaining([
-        { ...movie, averageRating: null, ratingCount: 0, userRating: null },
-        { ...movie2, averageRating: null, ratingCount: 0, userRating: null },
+        {
+          ...movie,
+          averageRating: null,
+          ratingCount: 0,
+          userRating: null,
+          inWatchlist: true,
+        },
+        {
+          ...movie2,
+          averageRating: null,
+          ratingCount: 0,
+          userRating: null,
+          inWatchlist: true,
+        },
       ]),
       limit: 20,
       page: 1,

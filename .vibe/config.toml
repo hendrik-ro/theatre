@@ -1,0 +1,8 @@
+# Project-level Vibe settings
+outside_workdir = "deny"
+
+# Context7: up-to-date library/framework documentation, fetched on demand
+[[mcp_servers]]
+name = "context7"
+transport = "streamable-http"
+url = "https://mcp.context7.com/mcp"

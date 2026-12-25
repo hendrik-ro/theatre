@@ -98,6 +98,7 @@ export const movieRatedSchema = movieSchema.extend({
   averageRating: z.number().min(1).max(10).nullable(), // SQL AVG: null when no ratings
   ratingCount: z.int().min(0),
   userRating: z.number().int().min(RATINGS.min).max(RATINGS.max).nullable(),
+  inWatchlist: z.boolean(), // membership of the requesting user; false when anonymous
 });
 export type MovieRated = z.infer<typeof movieRatedSchema>;
 

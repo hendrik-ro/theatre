@@ -38,7 +38,9 @@ export function serializeMovieQuery(query: MovieQuery): string {
   return params.toString();
 }
 
-export function fetchMovies(query: MovieQuery = {}): Promise<ApiMoviesPaginated> {
+export function fetchMovies(
+  query: MovieQuery = {},
+): Promise<ApiMoviesPaginated> {
   const qs = serializeMovieQuery(query);
   return apiFetch<unknown>(qs ? `/movies?${qs}` : "/movies").then((data) =>
     apiMoviesPaginatedSchema.parse(data),

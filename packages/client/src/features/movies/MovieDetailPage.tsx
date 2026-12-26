@@ -14,10 +14,12 @@ function genreLabel(genre: string): string {
 
 export default function MovieDetailPage() {
   const { movieId } = useParams();
-  const { data: movie, error, loading, reload } = useApi(
-    () => fetchMovie(movieId ?? ""),
-    movieId ?? "",
-  );
+  const {
+    data: movie,
+    error,
+    loading,
+    reload,
+  } = useApi(() => fetchMovie(movieId ?? ""), movieId ?? "");
 
   if (loading) {
     return (

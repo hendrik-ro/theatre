@@ -49,7 +49,8 @@ export function useApi<T>(
 
   useEffect(() => {
     const id = ++requestId.current;
-    fetcherRef.current()
+    fetcherRef
+      .current()
       .then((data) => {
         if (requestId.current === id) {
           setState({ key: effectiveKey, data, error: null });

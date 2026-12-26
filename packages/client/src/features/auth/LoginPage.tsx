@@ -30,7 +30,9 @@ export default function LoginPage() {
       password: data.get("password"),
     });
     if (!parsed.success) {
-      setFieldErrors(firstFieldErrors(z.flattenError(parsed.error).fieldErrors));
+      setFieldErrors(
+        firstFieldErrors(z.flattenError(parsed.error).fieldErrors),
+      );
       return;
     }
 

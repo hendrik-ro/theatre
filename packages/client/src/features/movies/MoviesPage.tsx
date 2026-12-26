@@ -193,7 +193,9 @@ export default function MoviesPage() {
                     <Link to={`/movies/${movie.id}`}>{movie.name}</Link>
                   </td>
                   <td>{movie.year ?? "—"}</td>
-                  <td>{movie.runtime != null ? `${movie.runtime} min` : "—"}</td>
+                  <td>
+                    {movie.runtime != null ? `${movie.runtime} min` : "—"}
+                  </td>
                   <td>{movie.genre ? genreLabel(movie.genre) : "—"}</td>
                   <td>
                     {movie.averageRating != null

@@ -83,8 +83,20 @@ describe("getMovies", () => {
 
     expect(result).toEqual({
       movies: expect.arrayContaining([
-        { ...movie1, averageRating: null, ratingCount: 0, userRating: null },
-        { ...movie2, averageRating: null, ratingCount: 0, userRating: null },
+        {
+          ...movie1,
+          averageRating: null,
+          ratingCount: 0,
+          userRating: null,
+          inWatchlist: false,
+        },
+        {
+          ...movie2,
+          averageRating: null,
+          ratingCount: 0,
+          userRating: null,
+          inWatchlist: false,
+        },
       ]),
       limit: 20,
       page: 1,

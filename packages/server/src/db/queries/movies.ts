@@ -28,6 +28,7 @@ import {
   buildFilterConditions,
 } from "./movies.helpers.js";
 import { getWatchlistMovieIds } from "./watchlists.js";
+import { watchlists } from "../schema/watchlists.sql.js";
 
 export async function createMovie(input: MovieInput): Promise<Movie> {
   const [movie] = await db
@@ -62,6 +63,7 @@ export async function getMovies(
   }
 
   const averages = ratingAverages();
+  const watchlistViewer = watchlistOf ?? userId;
 
   // "nullsLast": unproduced/unrated values sort last on every direction,
   // for both asc (explicit, not rely on the engine default) and desc.
@@ -124,6 +126,9 @@ export async function getMovies(
       averageRating: averages.average,
       ratingCount: averages.count,
       ...(userId ? { userRating: movieRatings.rating } : {}),
+      inWatchlist: watchlistViewer
+        ? sql<boolean>`${watchlists.userId} is not null`
+        : sql<boolean>`false`,
     })
     .from(movies)
     .leftJoin(averages, eq(averages.movieId, movies.id))
@@ -136,6 +141,16 @@ export async function getMovies(
     query.leftJoin(
       movieRatings,
       and(eq(movieRatings.movieId, movies.id), eq(movieRatings.userId, userId)),
+    );
+  }
+
+  if (watchlistViewer) {
+    query.leftJoin(
+      watchlists,
+      and(
+        eq(watchlists.movieId, movies.id),
+        eq(watchlists.userId, watchlistViewer),
+      ),
     );
   }
 
@@ -163,6 +178,9 @@ export async function getMovieById(
       averageRating: average.average,
       ratingCount: average.count,
       ...(userId ? { userRating: movieRatings.rating } : {}),
+      inWatchlist: userId
+        ? sql<boolean>`${watchlists.userId} is not null`
+        : sql<boolean>`false`,
     })
     .from(movies)
     .leftJoin(average, eq(average.movieId, movies.id))
@@ -173,6 +191,10 @@ export async function getMovieById(
     query.leftJoin(
       movieRatings,
       and(eq(movieRatings.movieId, movieId), eq(movieRatings.userId, userId)),
+    );
+    query.leftJoin(
+      watchlists,
+      and(eq(watchlists.movieId, movieId), eq(watchlists.userId, userId)),
     );
   }
   const rows = await query;

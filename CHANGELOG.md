@@ -1,3 +1,15 @@
+# [1.8.0](https://github.com/hendrik-ro/theatre/compare/v1.7.0...v1.8.0) (2026-12-26)
+
+
+### Bug Fixes
+
+* **server:** inWatchlist defaults to false ([74bd738](https://github.com/hendrik-ro/theatre/commit/74bd738b5ce00fbc58920546119e5870e4c32071))
+
+
+### Features
+
+* **server:** inWatchlist boolean ([b9d6197](https://github.com/hendrik-ro/theatre/commit/b9d61971da98f263a42a47697f40b6d6380f344f))
+
 # [1.7.0](https://github.com/hendrik-ro/theatre/compare/v1.6.0...v1.7.0) (2026-12-02)
 
 

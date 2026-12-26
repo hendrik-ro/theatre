@@ -32,7 +32,9 @@ Conventions:
   module derives a _wire schema_ from the shared schema (`.extend` with
   `z.iso.datetime()`) instead of weakening the shared contract.
 - Forms validate payloads with the shared input schemas before sending —
-  client-side errors match what the server would return.
+  client-side errors match what the server would return (auth forms, and
+  the add/edit movie form, whose edit mode sends `null` to clear a field,
+  matching `movieUpdateSchema`'s nullish semantics).
 - List state (filters, sort, page) lives in the URL query string; the page
   renders from parsed URL params, so views survive refresh and back/forward.
 - Data loading goes through `useApi(fetcher, key)` (`src/hooks/useApi.ts`):

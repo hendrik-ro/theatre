@@ -151,6 +151,15 @@ body {
   align-items: center;
 }
 
+.moviesPage > p a {
+  color: #7c6cf0;
+  text-decoration: none;
+}
+
+.moviesPage > p a:hover {
+  text-decoration: underline;
+}
+
 .movieFilters input,
 .movieFilters select,
 .movieFilters button {
@@ -241,6 +250,50 @@ body {
 .pagination span {
   color: #9a9aad;
   font-size: 0.875rem;
+}
+
+/* Movie form (add/edit) */
+.movieForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 24rem;
+}
+
+.movieForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: #9a9aad;
+  font-size: 0.875rem;
+}
+
+.movieForm input,
+.movieForm select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2a2a35;
+  border-radius: 0.5rem;
+  background-color: #16161d;
+  color: #e8e8f0;
+}
+
+.movieForm button {
+  align-self: flex-start;
+  padding: 0.5rem 1rem;
+  border: 1px solid #2a2a35;
+  border-radius: 0.5rem;
+  background-color: #16161d;
+  color: #e8e8f0;
+  cursor: pointer;
+}
+
+.movieForm button:hover:not(:disabled) {
+  border-color: #7c6cf0;
+}
+
+.movieForm button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 /* Movie detail */

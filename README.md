@@ -217,8 +217,9 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
    In progress: typed API client, cookie-based auth (register/login/logout
    with transparent refresh), movies browsing (list with URL-backed
    filters/sort/pagination, detail page), statistics, watchlist
-   (authenticated `/watchlist` page, add/remove toggle on the detail page).
-   Next: write flows (add/edit movies, rating), then a client test suite
+   (authenticated `/watchlist` page, add/remove toggle on the detail page),
+   movie write flows (add/edit form validated against the shared schemas).
+   Next: rating, then a client test suite
 
 ## Versioning
 

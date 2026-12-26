@@ -3,17 +3,28 @@
 // personal userRating filled in by the server.
 import { z } from "zod";
 import {
+  movieInputSchema,
   movieRatedSchema,
+  movieSchema,
+  movieUpdateSchema,
   moviesPaginatedSchema,
   type MovieQuery,
 } from "@theatre/shared";
-import { apiFetch } from "./client.js";
+import { apiFetch, authFetch } from "./client.js";
 
 // JSON serialization turns the shared schemas' Date fields into ISO
 // strings; derive wire variants instead of weakening the shared
 // contract (same approach as users.ts).
 const isoDateTime = z.iso.datetime();
 
+// Plain movie, as returned by POST/PATCH.
+export const apiMovieSchema = movieSchema.extend({
+  createdAt: isoDateTime,
+  updatedAt: isoDateTime,
+});
+
+// Rated movie (list rows, detail): derives from the plain wire schema,
+// mirroring how movieRatedSchema extends movieSchema in the contract.
 export const apiMovieRatedSchema = movieRatedSchema.extend({
   createdAt: isoDateTime,
   updatedAt: isoDateTime,
@@ -23,6 +34,7 @@ export const apiMoviesPaginatedSchema = moviesPaginatedSchema.extend({
   movies: z.array(apiMovieRatedSchema),
 });
 
+export type ApiMovie = z.infer<typeof apiMovieSchema>;
 export type ApiMovieRated = z.infer<typeof apiMovieRatedSchema>;
 export type ApiMoviesPaginated = z.infer<typeof apiMoviesPaginatedSchema>;
 
@@ -51,4 +63,30 @@ export function fetchMovie(movieId: string): Promise<ApiMovieRated> {
   return apiFetch<unknown>(`/movies/${movieId}`).then((data) =>
     apiMovieRatedSchema.parse(data),
   );
+}
+
+// Create/update require an authenticated user; authFetch transparently
+// refreshes an expired access token once before giving up. Payloads are
+// validated with the shared input schemas so invalid data never leaves
+// the browser — matching the forms convention.
+export function addMovie(input: unknown): Promise<ApiMovie> {
+  const payload = movieInputSchema.parse(input);
+  return authFetch<unknown>("/movies", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).then((data) => apiMovieSchema.parse(data));
+}
+
+export function updateMovie(
+  movieId: string,
+  update: unknown,
+): Promise<ApiMovie> {
+  z.uuid().parse(movieId);
+  const payload = movieUpdateSchema.parse(update);
+  return authFetch<unknown>(`/movies/${movieId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).then((data) => apiMovieSchema.parse(data));
 }

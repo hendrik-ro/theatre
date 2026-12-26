@@ -12,6 +12,7 @@ import RegisterPage from "../features/auth/RegisterPage";
 import MoviesPage from "../features/movies/MoviesPage";
 import WatchlistPage from "../features/movies/WatchlistPage";
 import MovieDetailPage from "../features/movies/MovieDetailPage";
+import MovieFormPage from "../features/movies/MovieFormPage";
 import RequireAuth from "../features/auth/RequireAuth";
 
 const Layout = () => {
@@ -55,9 +56,16 @@ export function App() {
         // RequireAuth, matching the API's requireAuth.
         { path: "movies", element: <MoviesPage /> },
         { path: "movies/:movieId", element: <MovieDetailPage /> },
+        // Write routes are requireAuth on the server; RequireAuth gates
+        // them here the same way. The static `new` segment outranks the
+        // dynamic `:movieId`, so /movies/new never hits the detail page.
         {
           element: <RequireAuth />,
-          children: [{ path: "watchlist", element: <WatchlistPage /> }],
+          children: [
+            { path: "watchlist", element: <WatchlistPage /> },
+            { path: "movies/new", element: <MovieFormPage /> },
+            { path: "movies/:movieId/edit", element: <MovieFormPage /> },
+          ],
         },
         { path: "statistics", element: <Statistics /> },
         { path: "login", element: <LoginPage /> },

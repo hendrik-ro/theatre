@@ -9,6 +9,7 @@ import {
   type MovieQuery,
 } from "@theatre/shared";
 import { useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { fetchMovies, serializeMovieQuery } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
 import { useAuth } from "../auth/AuthContext";
@@ -79,6 +80,14 @@ export default function MoviesPage() {
   return (
     <section className="moviesPage">
       <h2>Movies</h2>
+
+      {status === "authenticated" && (
+        <p>
+          <Link to="/movies/new" className="addMovieLink">
+            + Add movie
+          </Link>
+        </p>
+      )}
 
       <div className="movieFilters">
         <input

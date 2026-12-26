@@ -95,6 +95,11 @@ export default function MovieDetailPage() {
         <Link to="/movies">← Back to movies</Link>
       </p>
       <h2>{movie.name}</h2>
+      {status === "authenticated" && (
+        <p>
+          <Link to={`/movies/${movie.id}/edit`}>Edit</Link>
+        </p>
+      )}
       {status === "authenticated" ? (
         <div className="movieDetailWatchlist">
           <button type="button" disabled={toggling} onClick={toggleWatchlist}>

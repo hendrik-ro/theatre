@@ -92,9 +92,9 @@ semantic-release for versioning.
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                           Browser                            │
-│  ┌────────────────────────────┐                              │
-│  │   React SPA (Redux store)  │── REST/JSON ────┐            │
-│  └────────────────────────────┘                              │
+│  ┌──────────────────────────────┐                              │
+│  │  React SPA (Context + hooks) │── REST/JSON ────┐            │
+│  └──────────────────────────────┘                              │
 └─────────────────────────────────────────────────│────────────┘
                                                   ▼
 ┌──────────────────────────────────────────────────────────────┐
@@ -216,8 +216,9 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
    server and shared contract; AI-driven implementation with manual review.
    In progress: typed API client, cookie-based auth (register/login/logout
    with transparent refresh), movies browsing (list with URL-backed
-   filters/sort/pagination, detail page), statistics. Next: write flows
-   (add/edit movies, rating, watchlist), then a client test suite
+   filters/sort/pagination, detail page), statistics, watchlist
+   (authenticated `/watchlist` page, add/remove toggle on the detail page).
+   Next: write flows (add/edit movies, rating), then a client test suite
 
 ## Versioning
 

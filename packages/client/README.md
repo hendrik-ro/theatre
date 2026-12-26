@@ -15,7 +15,7 @@ contract.
 
 ```
 src/
-├── api/          # one typed module per endpoint family (meta, users, movies)
+├── api/          # one typed module per endpoint family (meta, users, movies, watchlists)
 ├── app/          # App: router, providers, layout
 ├── components/   # shared UI (ErrorElement)
 ├── features/     # feature folders: auth/, movies/, statistics/
@@ -37,7 +37,12 @@ Conventions:
   renders from parsed URL params, so views survive refresh and back/forward.
 - Data loading goes through `useApi(fetcher, key)` (`src/hooks/useApi.ts`):
   loading/error/data + `reload()`, latest-request-wins when the key changes.
-  Mutations arrive with the write features and will reuse `reload()`.
+  Mutations (e.g. the watchlist toggle) call the API then `reload()` to
+  re-read authoritative state instead of flipping local flags.
+- Keys that produce personal data (`userRating`, `inWatchlist`) include the
+  auth `status` from `useAuth()` (e.g. `` `${status}:${query}` ``), so lists
+  and details refetch when the session state changes — otherwise rows loaded
+  while anonymous would show stale personal fields after login.
 
 ## Authentication
 

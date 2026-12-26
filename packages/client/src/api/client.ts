@@ -33,6 +33,12 @@ export async function apiFetch<T>(
     throw new ApiError(res.status, body?.message ?? res.statusText);
   }
 
+  // 204 No Content has no body; res.json() would throw on it. Mutations
+  // like the watchlist endpoints answer 204, so they resolve to undefined.
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
   return res.json() as Promise<T>;
 }
 

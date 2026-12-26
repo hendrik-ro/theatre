@@ -8,14 +8,11 @@ import {
   type Genre,
   type MovieQuery,
 } from "@theatre/shared";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { fetchMovies, serializeMovieQuery } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
-
-// Capitalize the genre enum values ("crime" → "Crime") for display.
-function genreLabel(genre: string): string {
-  return genre.charAt(0).toUpperCase() + genre.slice(1);
-}
+import { useAuth } from "../auth/AuthContext";
+import { genreLabel, MoviesPagination, MoviesTable } from "./MovieTable";
 
 // Invalid manual URLs (e.g. ?page=abc) degrade to defaults instead of
 // crashing the page.
@@ -40,9 +37,14 @@ const SORT_OPTIONS = [
 export default function MoviesPage() {
   const [params, setParams] = useSearchParams();
   const query = queryFromParams(params);
+  // The key includes the session status: personal fields on the rows
+  // (userRating, inWatchlist) change with login/logout, so the list must
+  // refetch when auth state flips. The one cost is a second fetch on
+  // first load when the session probe resolves after the page mounts.
+  const { status } = useAuth();
   const { data, error, loading, reload } = useApi(
     () => fetchMovies(query),
-    serializeMovieQuery(query),
+    `${status}:${serializeMovieQuery(query)}`,
   );
 
   // Any filter change resets to page 1 (patch.page wins when paging).
@@ -167,66 +169,24 @@ export default function MoviesPage() {
         </p>
       ) : loading ? (
         <p>Loading…</p>
-      ) : data && data.movies.length === 0 ? (
-        <p>
-          {data.total === 0 && !hasFilters
-            ? "No movies in the library yet."
-            : "No movies match the current filters."}
-        </p>
       ) : data ? (
-        <>
-          <table className="moviesTable">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Year</th>
-                <th>Runtime</th>
-                <th>Genre</th>
-                <th>Rating</th>
-                <th>Yours</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.movies.map((movie) => (
-                <tr key={movie.id}>
-                  <td>
-                    <Link to={`/movies/${movie.id}`}>{movie.name}</Link>
-                  </td>
-                  <td>{movie.year ?? "—"}</td>
-                  <td>
-                    {movie.runtime != null ? `${movie.runtime} min` : "—"}
-                  </td>
-                  <td>{movie.genre ? genreLabel(movie.genre) : "—"}</td>
-                  <td>
-                    {movie.averageRating != null
-                      ? `${movie.averageRating.toFixed(1)} (${movie.ratingCount})`
-                      : "—"}
-                  </td>
-                  <td>{movie.userRating ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="pagination">
-            <button
-              type="button"
-              disabled={data.page <= 1}
-              onClick={() => updateQuery({ page: data.page - 1 })}
-            >
-              ← Prev
-            </button>
-            <span>
-              Page {data.page} of {data.totalPages} · {data.total} movies
-            </span>
-            <button
-              type="button"
-              disabled={data.page >= data.totalPages}
-              onClick={() => updateQuery({ page: data.page + 1 })}
-            >
-              Next →
-            </button>
-          </div>
-        </>
+        data.movies.length === 0 ? (
+          <p>
+            {data.total === 0 && !hasFilters
+              ? "No movies in the library yet."
+              : "No movies match the current filters."}
+          </p>
+        ) : (
+          <>
+            <MoviesTable movies={data.movies} />
+            <MoviesPagination
+              page={data.page}
+              totalPages={data.totalPages}
+              total={data.total}
+              onPage={(page) => updateQuery({ page })}
+            />
+          </>
+        )
       ) : null}
     </section>
   );

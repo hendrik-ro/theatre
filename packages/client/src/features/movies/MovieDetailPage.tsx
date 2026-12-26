@@ -1,25 +1,60 @@
-// Movie detail: read-only display this step; rating and watchlist
-// actions arrive with the next feature. A 404 is data (the server
+// Movie detail. Read-only display plus the watchlist toggle; rating
+// actions arrive with a later feature. A 404 is data (the server
 // answers "Movie <id> not found"), so it renders as a panel, not a
 // route-level error.
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../../api/client";
+import { addToWatchlist, removeFromWatchlist } from "../../api/watchlists";
 import { fetchMovie } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
-
-// Capitalize the genre enum values ("crime" → "Crime") for display.
-function genreLabel(genre: string): string {
-  return genre.charAt(0).toUpperCase() + genre.slice(1);
-}
+import { useAuth } from "../auth/AuthContext";
+import { genreLabel } from "./MovieTable";
 
 export default function MovieDetailPage() {
   const { movieId } = useParams();
+  const { status } = useAuth();
   const {
     data: movie,
     error,
     loading,
     reload,
-  } = useApi(() => fetchMovie(movieId ?? ""), movieId ?? "");
+  } = useApi(
+    () => fetchMovie(movieId ?? ""),
+    // Status in the key: personal fields (userRating, inWatchlist) must
+    // refetch when the session state changes.
+    `${status}:${movieId ?? ""}`,
+  );
+
+  // Watchlist toggle: reload() re-reads the authoritative state from the
+  // server instead of flipping a local flag. 409 ("already in watchlist")
+  // happens when another tab added the movie first — treated as success.
+  const [watchlistError, setWatchlistError] = useState<string | null>(null);
+  const [toggling, setToggling] = useState(false);
+
+  async function toggleWatchlist() {
+    if (!movie) return;
+    setToggling(true);
+    setWatchlistError(null);
+    try {
+      if (movie.inWatchlist) {
+        await removeFromWatchlist(movie.id);
+      } else {
+        await addToWatchlist(movie.id);
+      }
+      reload();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        reload();
+      } else {
+        setWatchlistError(
+          err instanceof Error ? err.message : "Watchlist update failed",
+        );
+      }
+    } finally {
+      setToggling(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -60,6 +95,22 @@ export default function MovieDetailPage() {
         <Link to="/movies">← Back to movies</Link>
       </p>
       <h2>{movie.name}</h2>
+      {status === "authenticated" ? (
+        <div className="movieDetailWatchlist">
+          <button type="button" disabled={toggling} onClick={toggleWatchlist}>
+            {toggling
+              ? "Saving…"
+              : movie.inWatchlist
+                ? "Remove from watchlist"
+                : "Add to watchlist"}
+          </button>
+          {watchlistError && <p className="authError">{watchlistError}</p>}
+        </div>
+      ) : (
+        <p>
+          <Link to="/login">Log in</Link> to add this movie to your watchlist.
+        </p>
+      )}
       <dl className="movieFacts">
         <div>
           <dt>Year</dt>

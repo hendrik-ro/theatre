@@ -37,7 +37,7 @@ export function toMovieWithRatings(
     averageRating: row.averageRating ?? null,
     ratingCount: row.ratingCount ?? 0,
     userRating: row.userRating ?? null,
-    inWatchlist: row.inWatchlist,
+    inWatchlist: row.inWatchlist ?? false,
   };
 }
 

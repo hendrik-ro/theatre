@@ -1,3 +1,20 @@
+# [1.9.0](https://github.com/hendrik-ro/theatre/compare/v1.8.0...v1.9.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **client:** build shared before vite build in prebuild ([7ad6f08](https://github.com/hendrik-ro/theatre/commit/7ad6f084fceca862e0efad5f731c01059dff6b4c))
+
+
+### Features
+
+* **client:** add/edit movies ([2145e4e](https://github.com/hendrik-ro/theatre/commit/2145e4e7499219e2d8e65d4d62dd54ed5b3d6151))
+* **client:** authentication ([1aa4603](https://github.com/hendrik-ro/theatre/commit/1aa4603318a6d2259cbde516e212de45906d09dd))
+* **client:** movies list ([dc9157e](https://github.com/hendrik-ro/theatre/commit/dc9157efa561d931fd3ead82b5735a4ab08ff0e6))
+* **client:** rating UI ([eed8f75](https://github.com/hendrik-ro/theatre/commit/eed8f75a63d74f161b24c29a57170dadafcaafea))
+* **client:** statistics ([4c801f1](https://github.com/hendrik-ro/theatre/commit/4c801f184db13d7b07017432784bcdae23d1c356))
+* **client:** watchlists ([57b7568](https://github.com/hendrik-ro/theatre/commit/57b7568dac520a777d167ac0ecf2ef233c6bef15))
+
 # [1.8.0](https://github.com/hendrik-ro/theatre/compare/v1.7.0...v1.8.0) (2026-12-26)
 
 

@@ -48,7 +48,10 @@ just feature code, but the surrounding engineering:
   surfacing as runtime drift
 - **Testing against a real database** — a comprehensive integration and unit
   test suite (Vitest + supertest) exercising the API surface end to end,
-  against a live PostgreSQL instance in CI
+  against a live PostgreSQL instance in CI — complemented by a client test
+  suite (Vitest + Testing Library) pinning the wire-contract parsing, the
+  API layer's refresh/replay behavior, and the data-loading hook, without
+  needing a database
 - **Automated releases** — Conventional Commits enforced by husky and
   commitlint; semantic-release cuts versions, updates the changelog, and
   publishes GitHub releases with no manual version bumps
@@ -85,6 +88,7 @@ semantic-release for versioning.
 - Typed API client modules that runtime-validate responses against
   `@theatre/shared` wire schemas
 - List state (filters, sort, page) held in the URL
+- Vitest + Testing Library: wire-contract parsing, API layer and hook tests
 - Production image served by nginx with SPA fallback
 
 ## Architecture
@@ -213,16 +217,16 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
    individually (`episode_ratings`, mirroring `movie_ratings`); series and
    season ratings are derived as the average of their episodes' ratings, not
    stored or settable
-5. **Client development** — rebuilding the React SPA on top of the finished
-   server and shared contract; AI-driven implementation with manual review.
-   In progress: typed API client, cookie-based auth (register/login/logout
-   with transparent refresh), movies browsing (list with URL-backed
-   filters/sort/pagination, detail page), statistics, watchlist
-   (authenticated `/watchlist` page, add/remove toggle on the detail page),
-   movie write flows (add/edit form validated against the shared schemas),
-   rating (1–10 control on the detail page, backed by the ratings
-   sub-resource), client test suite (contract parsing, API layer, useApi
-   hook, helpers; component tests deferred until the UI settles)
+5. **Client development** — done: the React SPA rebuilt on top of the finished
+   server and shared contract (AI-driven implementation with manual review) —
+   typed API client, cookie-based auth (register/login/logout with transparent
+   refresh), movies browsing (list with URL-backed filters/sort/pagination,
+   detail page), statistics, watchlist (authenticated `/watchlist` page,
+   add/remove toggle on the detail page), movie write flows (add/edit form
+   validated against the shared schemas), rating (1–10 control on the detail
+   page, backed by the ratings sub-resource), and a client test suite
+   (contract parsing, API layer, useApi hook, helpers). Remaining: component
+   tests once the UI settles — until then, the new-features stage (4) is next
 
 ## Versioning
 

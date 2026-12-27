@@ -99,15 +99,15 @@ must be allowlisted in `ALLOWED_ORIGINS`.
 
 ### Scripts
 
-| Command              | Purpose                                           |
-| -------------------- | ------------------------------------------------- |
-| `npm run dev`        | Vite dev server (rebuilds shared first)           |
+| Command              | Purpose                                                                |
+| -------------------- | ---------------------------------------------------------------------- |
+| `npm run dev`        | Vite dev server (rebuilds shared first)                                |
 | `npm run build`      | Vite production bundle → `dist/` (prebuild compiles `@theatre/shared`) |
-| `npm run preview`    | serve the production build locally                |
-| `npm run typecheck`  | `tsc --noEmit` over main, node and test tsconfigs |
-| `npm run test`       | Vitest suite (no database needed)                 |
-| `npm run test:watch` | Vitest in watch mode                              |
-| `npm run ci`         | typecheck + test + build (what CI runs)           |
+| `npm run preview`    | serve the production build locally                                     |
+| `npm run typecheck`  | `tsc --noEmit` over main, node and test tsconfigs                      |
+| `npm run test`       | Vitest suite (no database needed)                                      |
+| `npm run test:watch` | Vitest in watch mode                                                   |
+| `npm run ci`         | typecheck + test + build (what CI runs)                                |
 
 ## Deployment
 

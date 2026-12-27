@@ -1,3 +1,15 @@
+# [2.0.0](https://github.com/hendrik-ro/theatre/compare/v1.9.0...v2.0.0) (2026-12-27)
+
+
+### Code Refactoring
+
+* complete the monorepo rebuild - full client SPA and test suite ([d12bba2](https://github.com/hendrik-ro/theatre/commit/d12bba2e0101368aa30ac9af30d2108dd1379112))
+
+
+### BREAKING CHANGES
+
+* previous implementation replaced by the layered monorepo architecture
+
 # [1.9.0](https://github.com/hendrik-ro/theatre/compare/v1.8.0...v1.9.0) (2026-12-27)
 
 

@@ -103,8 +103,9 @@ All bodies and responses are JSON. Mounted at `index.ts`.
 | `PUT /movies/:movieId/rating`    | user           | 200 `Rating` (upsert) |
 | `DELETE /movies/:movieId/rating` | user           | 204                   |
 
-Authenticated GET requests additionally include the caller's `userRating` on
-movies. `GET /movies` supports:
+Authenticated GET requests additionally include the caller's `userRating` and
+`inWatchlist` on movies (`inWatchlist` is `false` when anonymous). `GET /movies`
+supports:
 
 | Parameter       | Type   | Notes                                                                                                        |
 | --------------- | ------ | ------------------------------------------------------------------------------------------------------------ |

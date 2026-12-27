@@ -7,6 +7,7 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
+COPY packages/client/package.json packages/client/
 COPY packages/server/package.json packages/server/
 COPY packages/shared/package.json packages/shared/
 RUN npm ci
@@ -21,6 +22,7 @@ RUN npm run build -w @theatre/server
 FROM node:24-bookworm-slim AS prod-deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
+COPY packages/client/package.json packages/client/
 COPY packages/server/package.json packages/server/
 COPY packages/shared/package.json packages/shared/
 RUN npm ci --omit=dev

@@ -29,3 +29,6 @@ coverage/
 
 # husky
 .husky/_
+
+# AI agent config (local)
+.vibe/

@@ -10,5 +10,13 @@
     "correctness": "error",
     "suspicious": "warn"
   },
+  "overrides": [
+    {
+      "files": ["packages/client/**"],
+      "rules": {
+        "react/react-in-jsx-scope": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["dist", "coverage"]
 }

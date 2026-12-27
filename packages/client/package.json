@@ -9,6 +9,7 @@
   "scripts": {
     "predev": "npm run build -w @theatre/shared",
     "dev": "vite",
+    "prebuild": "npm run build -w @theatre/shared",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.test.json",

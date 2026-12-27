@@ -102,7 +102,7 @@ must be allowlisted in `ALLOWED_ORIGINS`.
 | Command              | Purpose                                           |
 | -------------------- | ------------------------------------------------- |
 | `npm run dev`        | Vite dev server (rebuilds shared first)           |
-| `npm run build`      | Vite production bundle → `dist/`                  |
+| `npm run build`      | Vite production bundle → `dist/` (prebuild compiles `@theatre/shared`) |
 | `npm run preview`    | serve the production build locally                |
 | `npm run typecheck`  | `tsc --noEmit` over main, node and test tsconfigs |
 | `npm run test`       | Vitest suite (no database needed)                 |

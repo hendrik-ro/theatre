@@ -16,6 +16,7 @@ Run from the repo root unless noted. npm workspaces: one `npm install` at the ro
 | Typecheck                     | `npm run typecheck` (builds `@theatre/shared`, then all workspaces)    |
 | Full CI equivalent            | `npm run ci` at root, or per workspace `npm run ci -w @theatre/server` |
 | Server unit/integration tests | `npm test -w @theatre/server`                                          |
+| Client tests                  | `npm test -w @theatre/client` (no database needed; pure node + jsdom)  |
 | Server dev server             | `npm run dev -w @theatre/server` (tsx watch, builds shared first)      |
 | Client dev server             | `npm run dev -w @theatre/client` (Vite)                                |
 | Full stack in containers      | `podman compose up -d --build` (README prefers podman)                 |

@@ -175,7 +175,8 @@ itself. Services can also be deployed independently.
 ## CI/CD
 
 - **Testing** — on every pull request and push to main: format check, lint,
-  typecheck, and the Vitest suite against a real PostgreSQL service
+  typecheck, and the Vitest suites — the server's against a real PostgreSQL
+  service, the client's (contract parsing, API layer, hooks) database-free
 - **Dependency audit** — `npm audit` against production dependencies, on pull
   requests and pushes to main
 - **Release** — on push to main: Semantic Release under a GitHub App token
@@ -220,7 +221,8 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
    (authenticated `/watchlist` page, add/remove toggle on the detail page),
    movie write flows (add/edit form validated against the shared schemas),
    rating (1–10 control on the detail page, backed by the ratings
-   sub-resource). Next: a client test suite
+   sub-resource), client test suite (contract parsing, API layer, useApi
+   hook, helpers; component tests deferred until the UI settles)
 
 ## Versioning
 

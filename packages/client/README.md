@@ -63,6 +63,19 @@ The server keeps all tokens in httpOnly cookies (`theatre.jwt` access,
 - Register auto-logs-in (the server returns 201 + cookies); logout clears
   local session state even if the server call fails.
 
+## Testing
+
+The suite (`npm test -w @theatre/client`, Vitest, no database needed)
+covers the churn-resistant layers: the API modules' wire-schema parsing
+(canned server responses; a contract change that breaks the client fails
+with a parse error here), pre-send payload validation, `apiFetch`'s 204
+handling and `authFetch`'s refresh-once-then-replay with single-flight
+refresh, the `useApi` hook (latest-request-wins, key-change refetch,
+error capture), and pure helpers. Component/page tests are deliberately
+deferred while the UI is still changing; when they arrive they should
+query by role/label, never by class name — and snapshot tests are not
+used at all.
+
 ## Development
 
 ```bash

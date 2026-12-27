@@ -77,10 +77,12 @@ export function fetchMovie(movieId: string): Promise<ApiMovieRated> {
 }
 
 // Create/update require an authenticated user; authFetch transparently
-// refreshes an expired access token once before giving up. Payloads are
-// validated with the shared input schemas so invalid data never leaves
-// the browser — matching the forms convention.
-export function addMovie(input: unknown): Promise<ApiMovie> {
+// refreshes an expired access token once before giving up. The
+// functions are async so payload-validation failures reject like any
+// other error (matching users.ts); payloads are validated with the
+// shared input schemas so invalid data never leaves the browser — the
+// forms convention.
+export async function addMovie(input: unknown): Promise<ApiMovie> {
   const payload = movieInputSchema.parse(input);
   return authFetch<unknown>("/movies", {
     method: "POST",
@@ -89,7 +91,7 @@ export function addMovie(input: unknown): Promise<ApiMovie> {
   }).then((data) => apiMovieSchema.parse(data));
 }
 
-export function updateMovie(
+export async function updateMovie(
   movieId: string,
   update: unknown,
 ): Promise<ApiMovie> {
@@ -105,7 +107,7 @@ export function updateMovie(
 // Rate a movie: the server upserts on (userId, movieId), so first rating
 // and changing the rating are the same call. The rating is validated
 // against the shared bounds before sending.
-export function rateMovie(
+export async function rateMovie(
   movieId: string,
   rating: RatingValue["rating"],
 ): Promise<ApiRating> {
@@ -120,9 +122,9 @@ export function rateMovie(
 
 // Remove the caller's rating; the server delete is idempotent (204 even
 // when no rating existed), so no client-side existence check is needed.
-export function removeRating(movieId: string): Promise<void> {
+export async function removeRating(movieId: string): Promise<void> {
   z.uuid().parse(movieId);
-  return authFetch(`/movies/${movieId}/rating`, {
+  await authFetch(`/movies/${movieId}/rating`, {
     method: "DELETE",
-  }).then(() => undefined);
+  });
 }

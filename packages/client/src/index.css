@@ -355,6 +355,50 @@ body {
   margin-bottom: 0.25rem;
 }
 
+/* Rating control (detail page) */
+.ratingControl {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ratingControl button {
+  min-width: 1.75rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid #2a2a35;
+  border-radius: 0.375rem;
+  background-color: #16161d;
+  color: #e8e8f0;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.ratingControl button:hover:not(:disabled) {
+  border-color: #7c6cf0;
+}
+
+.ratingControl button.ratingActive {
+  border-color: #7c6cf0;
+  background-color: #7c6cf0;
+  color: #ffffff;
+}
+
+.ratingControl button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ratingControl button.ratingRemove {
+  border-style: dashed;
+  margin-left: 0.25rem;
+}
+
+.ratingControl .authError {
+  flex-basis: 100%;
+}
+
 .movieFacts dd {
   margin: 0;
   font-size: 1.125rem;

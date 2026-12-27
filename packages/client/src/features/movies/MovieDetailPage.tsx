@@ -1,12 +1,13 @@
-// Movie detail. Read-only display plus the watchlist toggle; rating
-// actions arrive with a later feature. A 404 is data (the server
-// answers "Movie <id> not found"), so it renders as a panel, not a
-// route-level error.
+// Movie detail: read-only facts plus the watchlist toggle and the
+// personal rating control. A 404 is data (the server answers
+// "Movie <id> not found"), so it renders as a panel, not a route-level
+// error.
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { RATINGS } from "@theatre/shared";
 import { ApiError } from "../../api/client";
 import { addToWatchlist, removeFromWatchlist } from "../../api/watchlists";
-import { fetchMovie } from "../../api/movies";
+import { fetchMovie, rateMovie, removeRating } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
 import { useAuth } from "../auth/AuthContext";
 import { genreLabel } from "./MovieTable";
@@ -31,6 +32,8 @@ export default function MovieDetailPage() {
   // happens when another tab added the movie first — treated as success.
   const [watchlistError, setWatchlistError] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
+  const [ratingPending, setRatingPending] = useState<number | null>(null);
+  const [ratingError, setRatingError] = useState<string | null>(null);
 
   async function toggleWatchlist() {
     if (!movie) return;
@@ -89,6 +92,43 @@ export default function MovieDetailPage() {
     return null;
   }
 
+  // Rating: the server upserts, so rating and re-rating are the same
+  // call. reload() re-reads the authoritative state, including the SQL
+  // AVG — the average is never computed client-side. ratingPending holds
+  // the value in flight so the whole control reads as busy.
+  const ratingValues = Array.from(
+    { length: RATINGS.max - RATINGS.min + 1 },
+    (_, i) => i + RATINGS.min,
+  );
+
+  async function setRating(value: number) {
+    if (!movie) return;
+    setRatingPending(value);
+    setRatingError(null);
+    try {
+      await rateMovie(movie.id, value);
+      reload();
+    } catch (err) {
+      setRatingError(err instanceof Error ? err.message : "Rating failed");
+    } finally {
+      setRatingPending(null);
+    }
+  }
+
+  async function clearRating() {
+    if (!movie) return;
+    setRatingPending(movie.userRating ?? 0);
+    setRatingError(null);
+    try {
+      await removeRating(movie.id);
+      reload();
+    } catch (err) {
+      setRatingError(err instanceof Error ? err.message : "Rating failed");
+    } finally {
+      setRatingPending(null);
+    }
+  }
+
   return (
     <section className="movieDetail">
       <p>
@@ -139,7 +179,40 @@ export default function MovieDetailPage() {
         </div>
         <div>
           <dt>Your rating</dt>
-          <dd>{movie.userRating ?? "—"}</dd>
+          <dd>
+            {status === "authenticated" ? (
+              <span className="ratingControl">
+                {ratingValues.map((value) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-label={`Rate ${value} out of ${RATINGS.max}`}
+                    aria-pressed={value === movie.userRating}
+                    className={value === movie.userRating ? "ratingActive" : ""}
+                    disabled={ratingPending !== null}
+                    onClick={() => void setRating(value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+                {movie.userRating != null && (
+                  <button
+                    type="button"
+                    className="ratingRemove"
+                    disabled={ratingPending !== null}
+                    onClick={() => void clearRating()}
+                  >
+                    Remove
+                  </button>
+                )}
+                {ratingError && (
+                  <span className="authError">{ratingError}</span>
+                )}
+              </span>
+            ) : (
+              (movie.userRating ?? "—")
+            )}
+          </dd>
         </div>
       </dl>
     </section>

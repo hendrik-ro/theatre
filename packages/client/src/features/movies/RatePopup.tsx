@@ -2,10 +2,18 @@
 // ::backdrop styling) opened from a movie row's "Rate" button. The
 // server upserts on (userId, movieId), so first rating and re-rating
 // are the same call; the average is never computed client-side — the
-// parent reloads the list after a successful rating.
-import { useEffect, useRef, useState } from "react";
+// parent reloads the list after a successful rating. Dialog plumbing
+// comes from the shared useDialog hook.
+import { useState } from "react";
 import { RATINGS } from "@theatre/shared";
-import { rateMovie, removeRating, type ApiMovieRated } from "../../api/movies";
+import { errorMessage } from "../../api/client";
+import {
+  RATING_VALUES,
+  rateMovie,
+  removeRating,
+  type ApiMovieRated,
+} from "../../api/movies";
+import { useDialog } from "../../hooks/useDialog";
 
 interface RatePopupProps {
   movie: ApiMovieRated;
@@ -14,37 +22,9 @@ interface RatePopupProps {
 }
 
 export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const { dialogRef, onBackdropClick, close } = useDialog(onClose);
   const [pending, setPending] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  // Latest-ref for onClose: the parent passes an inline closure, and
-  // re-running the dialog effect on every render would call showModal
-  // on an already-open dialog.
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    // StrictMode re-runs effects on mount; showModal() on an
-    // already-open dialog throws, so guard on the open state.
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-    // Esc and the Cancel button both close the dialog natively; the
-    // close event funnels every exit path back to the parent.
-    const handleClose = () => onCloseRef.current();
-    dialog.addEventListener("close", handleClose);
-    return () => dialog.removeEventListener("close", handleClose);
-  }, []);
-
-  const ratingValues = Array.from(
-    { length: RATINGS.max - RATINGS.min + 1 },
-    (_, i) => i + RATINGS.min,
-  );
 
   async function submit(value: number) {
     setPending(value);
@@ -52,9 +32,9 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
     try {
       await rateMovie(movie.id, value);
       onRated();
-      ref.current?.close();
+      close();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Rating failed");
+      setError(errorMessage(err, "Rating failed"));
     } finally {
       setPending(null);
     }
@@ -66,9 +46,9 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
     try {
       await removeRating(movie.id);
       onRated();
-      ref.current?.close();
+      close();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Rating failed");
+      setError(errorMessage(err, "Rating failed"));
     } finally {
       setPending(null);
     }
@@ -76,19 +56,14 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
 
   return (
     <dialog
-      ref={ref}
+      ref={dialogRef}
       className="dialogPanel ratePopup"
       aria-label={`Rate ${movie.name}`}
-      onClick={(event) => {
-        // Clicks on the backdrop target the dialog element itself.
-        if (event.target === ref.current) {
-          ref.current?.close();
-        }
-      }}
+      onClick={onBackdropClick}
     >
       <h3>Rate “{movie.name}”</h3>
       <div className="ratingControl">
-        {ratingValues.map((value) => (
+        {RATING_VALUES.map((value) => (
           <button
             type="button"
             key={value}
@@ -116,7 +91,7 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
       )}
       {error && <p className="authError">{error}</p>}
       <div className="ratePopupActions">
-        <button type="button" onClick={() => ref.current?.close()}>
+        <button type="button" onClick={close}>
           Cancel
         </button>
       </div>

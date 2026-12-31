@@ -5,8 +5,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { RATINGS } from "@theatre/shared";
-import { ApiError } from "../../api/client";
+import { ApiError, errorMessage } from "../../api/client";
 import {
+  RATING_VALUES,
   deleteMovie,
   fetchMovie,
   rateMovie,
@@ -15,7 +16,7 @@ import {
 import { useApi } from "../../hooks/useApi";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useAuth } from "../auth/AuthContext";
-import { genreLabel } from "./MovieTable";
+import { genreLabel } from "../../utils/format";
 import WatchlistButton from "./WatchlistButton";
 
 export default function MovieDetailPage() {
@@ -55,7 +56,7 @@ export default function MovieDetailPage() {
       await deleteMovie(movie.id);
       navigate("/movies");
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Delete failed");
+      setDeleteError(errorMessage(err, "Delete failed"));
       setDeletePending(false);
     }
   }
@@ -97,10 +98,6 @@ export default function MovieDetailPage() {
   // call. reload() re-reads the authoritative state, including the SQL
   // AVG — the average is never computed client-side. ratingPending holds
   // the value in flight so the whole control reads as busy.
-  const ratingValues = Array.from(
-    { length: RATINGS.max - RATINGS.min + 1 },
-    (_, i) => i + RATINGS.min,
-  );
 
   async function setRating(value: number) {
     if (!movie) return;
@@ -110,7 +107,7 @@ export default function MovieDetailPage() {
       await rateMovie(movie.id, value);
       reload();
     } catch (err) {
-      setRatingError(err instanceof Error ? err.message : "Rating failed");
+      setRatingError(errorMessage(err, "Rating failed"));
     } finally {
       setRatingPending(null);
     }
@@ -124,7 +121,7 @@ export default function MovieDetailPage() {
       await removeRating(movie.id);
       reload();
     } catch (err) {
-      setRatingError(err instanceof Error ? err.message : "Rating failed");
+      setRatingError(errorMessage(err, "Rating failed"));
     } finally {
       setRatingPending(null);
     }
@@ -190,7 +187,7 @@ export default function MovieDetailPage() {
           <dd>
             {status === "authenticated" ? (
               <span className="ratingControl">
-                {ratingValues.map((value) => (
+                {RATING_VALUES.map((value) => (
                   <button
                     type="button"
                     key={value}

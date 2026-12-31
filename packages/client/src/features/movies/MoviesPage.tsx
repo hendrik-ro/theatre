@@ -14,12 +14,12 @@ import { fetchMovies, serializeMovieQuery } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
 import { useAuth } from "../auth/AuthContext";
 import {
-  genreLabel,
   MoviesPagination,
   MoviesTable,
   withWatchlistFlag,
   type MovieSortKey,
 } from "./MovieTable";
+import { genreLabel } from "../../utils/format";
 
 // Invalid manual URLs (e.g. ?page=abc) degrade to defaults instead of
 // crashing the page.

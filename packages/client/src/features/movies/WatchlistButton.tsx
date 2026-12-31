@@ -8,7 +8,7 @@
 // A failed request falls back to onChanged() (a reload), which
 // restores the authoritative state.
 import { useState } from "react";
-import { ApiError } from "../../api/client";
+import { ApiError, errorMessage } from "../../api/client";
 import { addToWatchlist, removeFromWatchlist } from "../../api/watchlists";
 
 interface WatchlistButtonProps {
@@ -44,9 +44,7 @@ export default function WatchlistButton({
         // already matches the authoritative end state.
       } else {
         onChanged(); // refetch restores the authoritative state
-        setError(
-          err instanceof Error ? err.message : "Watchlist update failed",
-        );
+        setError(errorMessage(err, "Watchlist update failed"));
       }
     } finally {
       setToggling(false);

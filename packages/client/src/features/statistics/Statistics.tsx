@@ -2,17 +2,13 @@ import type { Genre, MetaData } from "@theatre/shared";
 import { Link } from "react-router-dom";
 import { fetchMetaData } from "../../api/meta";
 import { useApi } from "../../hooks/useApi";
+import { genreLabel } from "../../utils/format";
 
 interface Cell {
   label: string;
   count: number;
   // Raw enum value for the filter link; null marks the "No genre" bucket.
   genre: Genre | null;
-}
-
-// Capitalize the genre enum values ("crime" → "Crime") for display.
-function genreLabel(genre: string): string {
-  return genre.charAt(0).toUpperCase() + genre.slice(1);
 }
 
 // All known genres, including zero-count ones, ordered by count; the

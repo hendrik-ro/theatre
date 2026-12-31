@@ -1,10 +1,36 @@
+:root {
+  /* Palette — single source for every color in the app. Alpha variants
+     are derived with color-mix() at the usage site, e.g.
+     color-mix(in srgb, var(--color-accent) 12%, transparent). */
+  --color-bg: #0e0e12;
+  --color-surface: #16161d;
+  --color-surface-2: #1c1c25;
+  --color-track: #23232e;
+  --color-border: #2a2a35;
+  --color-text: #ececf1; /* also replaces the near-identical #e8e8f0 */
+  --color-muted: #9a9aad;
+  --color-accent: #7c6cf0;
+  --color-accent-soft: #b3a8ff;
+  --color-accent-softer: #d9d2ff;
+  --color-danger: #f07070;
+  --color-backdrop: rgb(0 0 0 / 0.6);
+  /* Text on filled accent buttons: the landing primary intentionally
+     uses --color-bg (dark), the active rating button uses white. */
+  --color-on-accent: #ffffff;
+
+  /* Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background-color: #0e0e12;
-  color: #ececf1;
+  background-color: var(--color-bg);
+  color: var(--color-text);
   font-family:
     system-ui,
     -apple-system,
@@ -27,7 +53,7 @@ body {
 }
 
 .appNav a {
-  color: #ececf1;
+  color: var(--color-text);
   text-decoration: none;
   font-weight: 600;
 }
@@ -44,7 +70,7 @@ body {
 }
 
 .appNavUser {
-  color: #9a9aad;
+  color: var(--color-muted);
 }
 
 /* Auth pages */
@@ -60,9 +86,9 @@ body {
   flex-direction: column;
   gap: 1rem;
   padding: 1.5rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.75rem;
-  background-color: #16161d;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
 }
 
 .authForm label {
@@ -70,30 +96,30 @@ body {
   flex-direction: column;
   gap: 0.375rem;
   font-size: 0.875rem;
-  color: #9a9aad;
+  color: var(--color-muted);
 }
 
 .authForm input {
   padding: 0.5rem 0.75rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
-  background-color: #0e0e12;
-  color: #ececf1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  color: var(--color-text);
   font: inherit;
 }
 
 .authForm input:focus {
-  outline: 1px solid #7c6cf0;
-  border-color: #7c6cf0;
+  outline: 1px solid var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .authForm button {
   align-self: flex-start;
   padding: 0.5rem 1.25rem;
   border: none;
-  border-radius: 0.375rem;
-  background-color: #7c6cf0;
-  color: #0e0e12;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent);
+  color: var(--color-bg);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -106,20 +132,20 @@ body {
 
 .appNav button {
   padding: 0.25rem 0.75rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   background: none;
-  color: #ececf1;
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
 }
 
 .appNav button:hover {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .authError {
-  color: #f07070;
+  color: var(--color-danger);
   font-size: 0.8125rem;
 }
 
@@ -128,12 +154,12 @@ body {
 }
 
 .authSwitch {
-  color: #9a9aad;
+  color: var(--color-muted);
   font-size: 0.875rem;
 }
 
 .authSwitch a {
-  color: #7c6cf0;
+  color: var(--color-accent);
 }
 
 /* Movies list */
@@ -159,7 +185,7 @@ body {
 }
 
 .moviesPage > p a:not(.addMovieLink) {
-  color: #7c6cf0;
+  color: var(--color-accent);
   text-decoration: none;
 }
 
@@ -171,10 +197,10 @@ body {
 .movieFilters select,
 .movieFilters button {
   padding: 0.4rem 0.75rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
-  background-color: #16161d;
-  color: #ececf1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
 }
 
@@ -187,7 +213,7 @@ body {
 }
 
 .movieFilters button:hover {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .moviesTable {
@@ -199,9 +225,9 @@ body {
   min-width: 40rem;
   table-layout: fixed;
   border-collapse: collapse;
-  border: 1px solid #2a2a35;
-  border-radius: 0.75rem;
-  background-color: #16161d;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
   font-size: 0.9375rem;
 }
 
@@ -215,12 +241,12 @@ body {
 }
 
 .moviesTable th {
-  color: #9a9aad;
+  color: var(--color-muted);
   font-weight: 600;
   text-transform: uppercase;
   font-size: 0.75rem;
   letter-spacing: 0.05em;
-  border-bottom: 1px solid #2a2a35;
+  border-bottom: 1px solid var(--color-border);
 }
 
 /* Fixed column widths (match the colgroup in MovieTable.tsx) */
@@ -260,17 +286,17 @@ body {
 }
 
 .moviesTable tbody tr:hover {
-  background-color: #1c1c25;
+  background-color: var(--color-surface-2);
 }
 
 .moviesTable a {
-  color: #ececf1;
+  color: var(--color-text);
   font-weight: 600;
   text-decoration: none;
 }
 
 .moviesTable a:hover {
-  color: #7c6cf0;
+  color: var(--color-accent);
 }
 
 .pagination {
@@ -282,16 +308,16 @@ body {
 
 .pagination button {
   padding: 0.4rem 0.9rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   background: none;
-  color: #ececf1;
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
 }
 
 .pagination button:hover:not(:disabled) {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .pagination button:disabled {
@@ -300,7 +326,7 @@ body {
 }
 
 .pagination span {
-  color: #9a9aad;
+  color: var(--color-muted);
   font-size: 0.875rem;
 }
 
@@ -316,31 +342,31 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  color: #9a9aad;
+  color: var(--color-muted);
   font-size: 0.875rem;
 }
 
 .movieForm input,
 .movieForm select {
   padding: 0.5rem 0.75rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.5rem;
-  background-color: #16161d;
-  color: #e8e8f0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
 }
 
 .movieForm button {
   align-self: flex-start;
   padding: 0.5rem 1rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.5rem;
-  background-color: #16161d;
-  color: #e8e8f0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
   cursor: pointer;
 }
 
 .movieForm button:hover:not(:disabled) {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .movieForm button:disabled {
@@ -357,7 +383,7 @@ body {
 }
 
 .movieDetail a {
-  color: #7c6cf0;
+  color: var(--color-accent);
   text-decoration: none;
 }
 
@@ -376,10 +402,10 @@ body {
 .movieDetailActions .deleteButton,
 .movieDetailActions .watchlistButton {
   padding: 0.5rem 1rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.5rem;
-  background-color: #16161d;
-  color: #e8e8f0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
   text-decoration: none;
@@ -389,12 +415,12 @@ body {
 .movieDetailActions .editButton:hover,
 .movieDetailActions .deleteButton:hover,
 .movieDetailActions .watchlistButton:hover:not(:disabled) {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .movieDetailActions .deleteButton:hover {
-  border-color: #f07070;
-  color: #f07070;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .movieDetailActions .watchlistButton:disabled,
@@ -412,13 +438,13 @@ body {
 
 .movieFacts div {
   padding: 0.875rem 1rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.75rem;
-  background-color: #16161d;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
 }
 
 .movieFacts dt {
-  color: #9a9aad;
+  color: var(--color-muted);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -436,23 +462,23 @@ body {
 .ratingControl button {
   min-width: 1.75rem;
   padding: 0.25rem 0.4rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
-  background-color: #16161d;
-  color: #e8e8f0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   font-size: 0.8125rem;
   cursor: pointer;
 }
 
 .ratingControl button:hover:not(:disabled) {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .ratingControl button.ratingActive {
-  border-color: #7c6cf0;
-  background-color: #7c6cf0;
-  color: #ffffff;
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .ratingControl button:disabled {
@@ -495,7 +521,7 @@ body {
 
 .landingHero p {
   margin: 0;
-  color: #9a9aad;
+  color: var(--color-muted);
 }
 
 .landingActions {
@@ -509,22 +535,22 @@ body {
 .addMovieLink {
   display: inline-block;
   padding: 0.5rem 1.25rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
-  color: #ececf1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
   text-decoration: none;
   font-weight: 600;
 }
 
 .landingActions a:hover,
 .addMovieLink:hover {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .landingActions a:first-child {
-  background-color: #7c6cf0;
-  border-color: #7c6cf0;
-  color: #0e0e12;
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
 }
 
 /* Statistics */
@@ -537,27 +563,27 @@ body {
 
 .statTotal {
   margin: 0;
-  color: #9a9aad;
+  color: var(--color-muted);
 }
 
 .statTotalValue {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #ececf1;
+  color: var(--color-text);
   line-height: 1;
 }
 
 .statChart {
-  border: 1px solid #2a2a35;
-  border-radius: 0.75rem;
-  background-color: #16161d;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
   padding: 1rem 1.25rem;
 }
 
 .statChart h3 {
   margin: 0 0 0.75rem;
   font-size: 1rem;
-  color: #9a9aad;
+  color: var(--color-muted);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -578,9 +604,9 @@ body {
   align-items: center;
   gap: 0.25rem;
   padding: 0.75rem 0.5rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.5rem;
-  background-color: #1c1c25;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-2);
 }
 
 .heatCount {
@@ -591,28 +617,28 @@ body {
 
 .heatLabel {
   font-size: 0.75rem;
-  color: #9a9aad;
+  color: var(--color-muted);
 }
 
 /* One-hue sequential scale on the accent color; step 0 stays neutral */
 .heat1 {
-  background-color: rgb(124 108 240 / 0.15);
+  background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
 }
 
 .heat2 {
-  background-color: rgb(124 108 240 / 0.35);
+  background-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
 .heat3 {
-  background-color: rgb(124 108 240 / 0.55);
+  background-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
 .heat4 {
-  background-color: rgb(124 108 240 / 0.85);
+  background-color: color-mix(in srgb, var(--color-accent) 85%, transparent);
 }
 
 .heat4 .heatLabel {
-  color: #d9d2ff;
+  color: var(--color-accent-softer);
 }
 
 /* Heat cells are links to the filtered movies list */
@@ -622,7 +648,7 @@ a.heatCell {
 }
 
 a.heatCell:hover {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 /* Row actions: watchlist toggle + rating popup (far-right column) */
@@ -642,10 +668,10 @@ a.heatCell:hover {
 .watchlistButton,
 .ratePopupActions button {
   padding: 0.25rem 0.6rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   background: none;
-  color: #ececf1;
+  color: var(--color-text);
   font: inherit;
   font-size: 0.8125rem;
   cursor: pointer;
@@ -654,7 +680,7 @@ a.heatCell:hover {
 .rowActions button:hover:not(:disabled),
 .watchlistButton:hover:not(:disabled),
 .ratePopupActions button:hover:not(:disabled) {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .rowActions button:disabled,
@@ -674,27 +700,27 @@ a.heatCell:hover {
    Unscoped by container so it applies in the table and on the detail
    page; placed after the container sizing rules so it wins ties. */
 .watchlistButton.watchlistActive {
-  border-color: rgb(124 108 240 / 0.55);
-  background-color: rgb(124 108 240 / 0.12);
-  color: #b3a8ff;
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent-soft);
 }
 
 .watchlistButton.watchlistActive:hover:not(:disabled) {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 /* Dialog panel shared by the rating popup and confirm dialogs */
 .dialogPanel {
-  border: 1px solid #2a2a35;
-  border-radius: 0.75rem;
-  background-color: #16161d;
-  color: #ececf1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  color: var(--color-text);
   padding: 1.5rem;
   width: min(24rem, 90vw);
 }
 
 .dialogPanel::backdrop {
-  background: rgb(0 0 0 / 0.6);
+  background: var(--color-backdrop);
 }
 
 .dialogPanel h3 {
@@ -715,7 +741,7 @@ a.heatCell:hover {
 /* Confirm dialog (delete etc.) */
 .confirmDialog .confirmMessage {
   margin: 0 0 1rem;
-  color: #9a9aad;
+  color: var(--color-muted);
   font-size: 0.875rem;
 }
 
@@ -728,16 +754,16 @@ a.heatCell:hover {
 
 .confirmActions button {
   padding: 0.4rem 0.9rem;
-  border: 1px solid #2a2a35;
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   background: none;
-  color: #ececf1;
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
 }
 
 .confirmActions button:hover:not(:disabled) {
-  border-color: #7c6cf0;
+  border-color: var(--color-accent);
 }
 
 .confirmActions button:disabled {
@@ -746,13 +772,13 @@ a.heatCell:hover {
 }
 
 .confirmActions .confirmDanger {
-  border-color: rgb(240 112 112 / 0.55);
-  color: #f07070;
+  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  color: var(--color-danger);
 }
 
 .confirmActions .confirmDanger:hover:not(:disabled) {
-  border-color: #f07070;
-  background-color: rgb(240 112 112 / 0.12);
+  border-color: var(--color-danger);
+  background-color: color-mix(in srgb, var(--color-danger) 12%, transparent);
 }
 
 /* Sortable table headers: button inherits the header typography */
@@ -769,22 +795,22 @@ a.heatCell:hover {
 }
 
 .moviesTable th button:hover {
-  color: #ececf1;
+  color: var(--color-text);
 }
 
 /* Active sort indication: arrow in the label plus a subtle accent */
 .moviesTable th button.sortActive {
-  color: #b3a8ff;
+  color: var(--color-accent-soft);
 }
 
 .movieFilters button.sortActive {
-  border-color: rgb(124 108 240 / 0.55);
-  background-color: rgb(124 108 240 / 0.12);
-  color: #b3a8ff;
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent-soft);
 }
 
 .sortByLabel {
-  color: #9a9aad;
+  color: var(--color-muted);
   font-size: 0.875rem;
   align-self: center;
 }

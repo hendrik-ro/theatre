@@ -5,6 +5,7 @@
 import { Link } from "react-router-dom";
 import type { MovieQuery } from "@theatre/shared";
 import type { ApiMovieRated, ApiMoviesPaginated } from "../../api/movies";
+import { genreLabel } from "../../utils/format";
 import MovieRowActions from "./MovieRowActions";
 
 export type MovieSortKey = NonNullable<MovieQuery["sortBy"]>;
@@ -98,11 +99,6 @@ export function withWatchlistFlag(
       movie.id === movieId ? { ...movie, inWatchlist } : movie,
     ),
   };
-}
-
-// Capitalize the genre enum values ("crime" → "Crime") for display.
-export function genreLabel(genre: string): string {
-  return genre.charAt(0).toUpperCase() + genre.slice(1);
 }
 
 // `actions` enables the far-right Actions column (watchlist toggle +

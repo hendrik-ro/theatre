@@ -3,6 +3,7 @@
 // personal userRating filled in by the server.
 import { z } from "zod";
 import {
+  RATINGS,
   movieInputSchema,
   movieRatedSchema,
   movieRatingInputSchema,
@@ -14,6 +15,14 @@ import {
   type RatingValue,
 } from "@theatre/shared";
 import { apiFetch, authFetch } from "./client.js";
+
+// All selectable rating values, derived once from the shared bounds.
+// Used by every rating UI (row popup, detail page) so the control can
+// never drift from the contract.
+export const RATING_VALUES: number[] = Array.from(
+  { length: RATINGS.max - RATINGS.min + 1 },
+  (_, i) => i + RATINGS.min,
+);
 
 // JSON serialization turns the shared schemas' Date fields into ISO
 // strings; derive wire variants instead of weakening the shared

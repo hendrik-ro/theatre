@@ -8,11 +8,11 @@ import { useState, type FormEvent } from "react";
 import { genres, movieInputSchema, movieUpdateSchema } from "@theatre/shared";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
-import { ApiError } from "../../api/client";
+import { ApiError, errorMessage } from "../../api/client";
 import { addMovie, fetchMovie, updateMovie } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
 import { firstFieldErrors } from "../auth/fieldErrors";
-import { genreLabel } from "./MovieTable";
+import { genreLabel } from "../../utils/format";
 
 type FieldErrors = Record<string, string>;
 
@@ -110,7 +110,7 @@ function MovieForm({
         const updated = await updateMovie(movieId, parsed.data);
         navigate(`/movies/${updated.id}`, { replace: true });
       } catch (err) {
-        setServerError(err instanceof Error ? err.message : "Saving failed");
+        setServerError(errorMessage(err, "Saving failed"));
       } finally {
         setSubmitting(false);
       }
@@ -136,7 +136,7 @@ function MovieForm({
       const created = await addMovie(parsed.data);
       navigate(`/movies/${created.id}`, { replace: true });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Saving failed");
+      setServerError(errorMessage(err, "Saving failed"));
     } finally {
       setSubmitting(false);
     }

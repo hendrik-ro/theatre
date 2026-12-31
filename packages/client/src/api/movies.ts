@@ -128,3 +128,12 @@ export async function removeRating(movieId: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+// Delete a movie; requires an admin or super role server-side
+// (requireAdmin), and the UI only offers the button to those roles.
+// Ratings and watchlist entries cascade on the database side. Answers
+// 204, which apiFetch resolves to undefined.
+export async function deleteMovie(movieId: string): Promise<void> {
+  z.uuid().parse(movieId);
+  await authFetch(`/movies/${movieId}`, { method: "DELETE" });
+}

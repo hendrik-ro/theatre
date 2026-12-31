@@ -309,26 +309,44 @@ body {
   text-decoration: none;
 }
 
-.movieDetailWatchlist {
+.movieDetailActions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.movieDetailWatchlist button {
+.movieDetailActions .authError {
+  flex-basis: 100%;
+}
+
+.movieDetailActions .editButton,
+.movieDetailActions .deleteButton,
+.movieDetailActions .watchlistButton {
   padding: 0.5rem 1rem;
   border: 1px solid #2a2a35;
   border-radius: 0.5rem;
   background-color: #16161d;
   color: #e8e8f0;
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.movieDetailWatchlist button:hover:not(:disabled) {
+.movieDetailActions .editButton:hover,
+.movieDetailActions .deleteButton:hover,
+.movieDetailActions .watchlistButton:hover:not(:disabled) {
   border-color: #7c6cf0;
 }
 
-.movieDetailWatchlist button:disabled {
+.movieDetailActions .deleteButton:hover {
+  border-color: #f07070;
+  color: #f07070;
+}
+
+.movieDetailActions .watchlistButton:disabled,
+.movieDetailActions .deleteButton:disabled {
   opacity: 0.6;
   cursor: default;
 }
@@ -557,6 +575,7 @@ body {
 }
 
 .rowActions button,
+.watchlistButton,
 .ratePopupActions button {
   padding: 0.25rem 0.6rem;
   border: 1px solid #2a2a35;
@@ -569,11 +588,13 @@ body {
 }
 
 .rowActions button:hover:not(:disabled),
+.watchlistButton:hover:not(:disabled),
 .ratePopupActions button:hover:not(:disabled) {
   border-color: #7c6cf0;
 }
 
 .rowActions button:disabled,
+.watchlistButton:disabled,
 .ratePopupActions button:disabled {
   opacity: 0.5;
   cursor: default;
@@ -585,19 +606,21 @@ body {
   font-size: 0.75rem;
 }
 
-/* Saved-to-watchlist state: subtle accent tint, not a filled button */
-.rowActions button.watchlistActive {
+/* Saved-to-watchlist state: subtle accent tint, not a filled button.
+   Unscoped by container so it applies in the table and on the detail
+   page; placed after the container sizing rules so it wins ties. */
+.watchlistButton.watchlistActive {
   border-color: rgb(124 108 240 / 0.55);
   background-color: rgb(124 108 240 / 0.12);
   color: #b3a8ff;
 }
 
-.rowActions button.watchlistActive:hover:not(:disabled) {
+.watchlistButton.watchlistActive:hover:not(:disabled) {
   border-color: #7c6cf0;
 }
 
-/* Rating popup (native <dialog>) */
-.ratePopup {
+/* Dialog panel shared by the rating popup and confirm dialogs */
+.dialogPanel {
   border: 1px solid #2a2a35;
   border-radius: 0.75rem;
   background-color: #16161d;
@@ -606,11 +629,11 @@ body {
   width: min(24rem, 90vw);
 }
 
-.ratePopup::backdrop {
+.dialogPanel::backdrop {
   background: rgb(0 0 0 / 0.6);
 }
 
-.ratePopup h3 {
+.dialogPanel h3 {
   margin: 0 0 1rem;
   font-size: 1rem;
 }
@@ -623,4 +646,47 @@ body {
   display: flex;
   justify-content: flex-end;
   margin-top: 1.25rem;
+}
+
+/* Confirm dialog (delete etc.) */
+.confirmDialog .confirmMessage {
+  margin: 0 0 1rem;
+  color: #9a9aad;
+  font-size: 0.875rem;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.confirmActions button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #2a2a35;
+  border-radius: 0.375rem;
+  background: none;
+  color: #ececf1;
+  font: inherit;
+  cursor: pointer;
+}
+
+.confirmActions button:hover:not(:disabled) {
+  border-color: #7c6cf0;
+}
+
+.confirmActions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.confirmActions .confirmDanger {
+  border-color: rgb(240 112 112 / 0.55);
+  color: #f07070;
+}
+
+.confirmActions .confirmDanger:hover:not(:disabled) {
+  border-color: #f07070;
+  background-color: rgb(240 112 112 / 0.12);
 }

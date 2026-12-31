@@ -77,7 +77,7 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
   return (
     <dialog
       ref={ref}
-      className="ratePopup"
+      className="dialogPanel ratePopup"
       aria-label={`Rate ${movie.name}`}
       onClick={(event) => {
         // Clicks on the backdrop target the dialog element itself.

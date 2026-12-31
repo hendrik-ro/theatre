@@ -1,233 +1,237 @@
 # @theatre/server
 
-Express/PostgreSQL REST API for [Theatre](../../README.md), a movie-tracking
-application.
+Express/PostgreSQL REST API for [Theatre](../../README.md).
 
 ## Architecture
 
-Request lifecycle:
-
+```text
+helmet → cors → express.json
+├─ GET /health (public)
+└─ requestLogger
+   ├─ GET /meta (public)
+   └─ authenticateJWT → /admin | /users | /movies
+      → controllers → queries → Drizzle ORM → PostgreSQL
 ```
-helmet → cors → express.json → requestLogger → authenticateJWT
-→ routers → controllers → queries → Drizzle ORM → PostgreSQL
-                                    ↓ (after response)
-                                    errorHandler
-```
 
-Layered structure:
+| Layer       | Path               | Responsibility                           |
+| ----------- | ------------------ | ---------------------------------------- |
+| Routes      | `src/routes/`      | HTTP surface, paths, methods, middleware |
+| Middleware  | `src/middleware/`  | Optional auth, guards, central errors    |
+| Controllers | `src/controllers/` | Request handling and status codes        |
+| Queries     | `src/db/queries/`  | SQL and identifier validation            |
+| Schema      | `src/db/schema/`   | Drizzle table definitions                |
 
-| Layer       | Path               | Responsibility                                          |
-| ----------- | ------------------ | ------------------------------------------------------- |
-| Routes      | `src/routes/`      | HTTP surface only: paths, methods, middleware           |
-| Middleware  | `src/middleware/`  | Optional auth, per-route guards, central error handling |
-| Controllers | `src/controllers/` | Request handling and status codes                       |
-| Queries     | `src/db/queries/`  | All SQL; validation of identifiers                      |
-| Schema      | `src/db/schema/`   | Table definitions (schema-as-code for Drizzle)          |
+Controllers contain no SQL. New lookups return `undefined` for not-found so
+controllers map it to 404; some existing user queries throw `HttpError` directly,
+and mutations may return `void`.
 
-Layer rules:
+Domain validation lives in `@theatre/shared`; the server also validates config
+and route UUIDs. Async rejections flow to the central `errorHandler`.
 
-- Controllers contain no SQL; they translate HTTP to query calls and back.
-- Queries return rows or `undefined`. Not-found is data, surfaced as 404 by
-  the controller.
-- All field validation happens in `@theatre/shared`; this package provides
-  configuration validation only.
+### Authentication Middleware
 
-### Authentication middleware
+`authenticateJWT` is optional and runs for `/admin`, `/users`, and `/movies`.
+A valid Bearer/cookie access token resolves `req.user`. Missing, invalid, or
+expired access tokens leave the request anonymous; public routes can succeed,
+while guards decide whether authentication is required. Refresh tokens are
+verified separately by `POST /users/refresh`.
 
-`authenticateJWT` is global and optional: a valid access token (Bearer
-header or cookie) resolves `req.user`; without one the request proceeds
-unauthenticated. Per-route guards decide the rest:
+| Guard          | Effect                                      |
+| -------------- | ------------------------------------------- |
+| `requireAuth`  | 401 unless `req.user`                       |
+| `requireAdmin` | 401 unauthenticated; 403 unless admin/super |
+| `requireSuper` | 401 unauthenticated; 403 unless super       |
 
-| Guard          | Effect                                         |
-| -------------- | ---------------------------------------------- |
-| `requireAuth`  | 401 unless `req.user`                          |
-| `requireAdmin` | 401 unauthenticated, 403 unless admin or super |
-| `requireSuper` | 401 unauthenticated, 403 unless super          |
+### Error Handling
 
-### Error handling
+| Condition                                | Status       |
+| ---------------------------------------- | ------------ |
+| Zod validation error or malformed JSON   | 400          |
+| Postgres CHECK violation (23514)         | 400          |
+| Refresh token required/invalid/expired   | 401          |
+| Authentication required by a route guard | 401          |
+| Role required                            | 403          |
+| Resource not found                       | 404          |
+| Postgres FK violation (23503)            | 404          |
+| Postgres unique violation (23505)        | 409          |
+| Body over 16 kB                          | 413          |
+| Unhandled                                | 500 (logged) |
 
-`asyncHandler` forwards async rejections to the central `errorHandler`, which
-maps every failure to a JSON response:
-
-| Condition                            | Status       |
-| ------------------------------------ | ------------ |
-| Zod validation error, malformed JSON | 400          |
-| Postgres CHECK violation (23514)     | 400          |
-| Token required / invalid / expired   | 401          |
-| Role required                        | 403          |
-| Resource not found                   | 404          |
-| Postgres FK violation (23503)        | 404          |
-| Postgres unique violation (23505)    | 409          |
-| Body over 16 kB                      | 413          |
-| Unhandled                            | 500 (logged) |
-
-Errors serialize as `{ "message": string }`. Unique and CHECK violations map
-to user-facing text by constraint name (`CONSTRAINT_MESSAGES` in
-`src/middleware/errorHandler.ts`) — when a schema adds or renames a
-constraint, its message is entered here.
+Central-handler errors serialize as `{ "message": string }`; health's direct 503
+returns `{ status, db }`. Registered constraints use specific messages from
+`CONSTRAINT_MESSAGES`; others use a generic fallback. Register new or renamed
+constraint names and messages there.
 
 ## API
 
-All bodies and responses are JSON. Mounted at `index.ts`.
+All bodies and responses are JSON. Shared row schemas use `Date` internally;
+JSON timestamps are ISO strings. See `packages/shared/README.md` for the
+row-versus-wire contract.
 
-### Health
+### Utility Endpoints
 
-| Method + path | Auth   | Response                                      |
-| ------------- | ------ | --------------------------------------------- |
-| `GET /health` | public | 200 `{ status, db }`, 503 when DB unreachable |
+| Method + path | Auth   | Response                                                                |
+| ------------- | ------ | ----------------------------------------------------------------------- |
+| `GET /health` | public | 200 `{ status, db }`; 503 when DB unreachable                           |
+| `GET /meta`   | public | 200 `MetaData`: `{ movieCount, moviesPerYear, moviesPerGenre, genres }` |
+
+Within metadata buckets, the `year` or `genre` value can be `null` for movies
+without that field.
 
 ### Users
 
-| Method + path                      | Auth           | Success                                         |
-| ---------------------------------- | -------------- | ----------------------------------------------- |
-| `POST /users/register`             | public         | 201, sets auth cookies                          |
-| `POST /users/login`                | public         | 200 `{ user }`, sets auth cookies               |
-| `POST /users/refresh`              | refresh cookie | 200, rotates token pair                         |
-| `POST /users/logout`               | user           | 200, revokes the calling device's refresh token |
-| `POST /users/logout_all`           | user           | 204, revokes all of the user's refresh tokens   |
-| `PATCH /users`                     | user           | 200 `user` (self-update)                        |
-| `GET /users`                       | user           | 200 `{ user }` (self)                           |
-| `GET /users/watchlist`             | user           | 200 `MoviesPaginated`, self-scoped              |
-| `POST /users/watchlist/:movieId`   | user           | 204, idempotent                                 |
-| `DELETE /users/watchlist/:movieId` | user           | 204, idempotent                                 |
+| Method + path                      | Auth           | Success                                                   |
+| ---------------------------------- | -------------- | --------------------------------------------------------- |
+| `POST /users/register`             | public         | 201 `{ user }`, sets auth cookies                         |
+| `POST /users/login`                | public         | 200 `{ user }`, sets auth cookies                         |
+| `POST /users/refresh`              | refresh cookie | 200 `{ message }`, rotates token pair                     |
+| `POST /users/logout`               | user           | 200 `{ message }`, revokes calling device's refresh token |
+| `POST /users/logout_all`           | user           | 204, revokes all user refresh tokens                      |
+| `PATCH /users`                     | user           | 200 `user` (self-update)                                  |
+| `GET /users`                       | user           | 200 `{ user }` (self)                                     |
+| `GET /users/watchlist`             | user           | 200 `MoviesPaginated`, self-scoped                        |
+| `POST /users/watchlist/:movieId`   | user           | 204, idempotent                                           |
+| `DELETE /users/watchlist/:movieId` | user           | 204, idempotent                                           |
+
+`GET /users/watchlist` accepts the same query parameters and their auth rules as
+`GET /movies` (for example, `userRating`); the watchlist endpoint itself always
+requires an authenticated user.
 
 ### Movies
 
-| Method + path                    | Auth           | Success               |
-| -------------------------------- | -------------- | --------------------- |
-| `GET /movies`                    | public         | 200 `MoviesPaginated` |
-| `POST /movies`                   | user           | 201 `Movie`           |
-| `GET /movies/:movieId`           | public         | 200 `MovieRated`, 404 |
-| `PATCH /movies/:movieId`         | user           | 200 `Movie`, 404      |
-| `DELETE /movies/:movieId`        | admin or super | 204                   |
-| `PUT /movies/:movieId/rating`    | user           | 200 `Rating` (upsert) |
-| `DELETE /movies/:movieId/rating` | user           | 204                   |
+| Method + path                    | Auth        | Success                    |
+| -------------------------------- | ----------- | -------------------------- |
+| `GET /movies`                    | public      | 200 `MoviesPaginated`      |
+| `POST /movies`                   | user        | 201 `Movie`                |
+| `GET /movies/:movieId`           | public      | 200 `MovieRated`, 404      |
+| `PATCH /movies/:movieId`         | user        | 200 `Movie`, 404           |
+| `DELETE /movies/:movieId`        | admin/super | 204                        |
+| `PUT /movies/:movieId/rating`    | user        | 200 `Rating` (upsert), 404 |
+| `DELETE /movies/:movieId/rating` | user        | 204                        |
 
-Authenticated GET requests additionally include the caller's `userRating` and
-`inWatchlist` on movies (`inWatchlist` is `false` when anonymous). `GET /movies`
-supports:
+Movie list/detail responses always include `userRating` and `inWatchlist`.
+Authenticated callers receive their own values; anonymous callers receive
+`userRating: null` and `inWatchlist: false`.
 
-| Parameter       | Type   | Notes                                                                                                        |
-| --------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
-| `page`, `limit` | int    | limit capped at 100, default 20                                                                              |
-| `genre`         | enum   | exact match against the genre list                                                                           |
-| `year`          | int    | exact match, or `null` for movies without a year                                                             |
-| `sortBy`        | enum   | name, year, runtime, genre, averageRating, userRating, createdAt, updatedAt; nullable columns sort null last |
-| `order`         | enum   | asc (default) / desc; secondary sort on id keeps order deterministic                                         |
-| `averageRating` | int    | minimum average; `null` matches unrated                                                                      |
-| `userRating`    | int    | requires authenticated user; 400 otherwise                                                                   |
-| `search`        | string | case-insensitive substring on name, max 100 chars                                                            |
+| Parameter       | Type         | Notes                                                                                                        |
+| --------------- | ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `page`, `limit` | int          | Limit capped at 100; default 20                                                                              |
+| `genre`         | enum or null | Exact genre, or `null` for no genre                                                                          |
+| `year`          | int or null  | Exact year, or `null` for no year                                                                            |
+| `sortBy`        | enum         | name, year, runtime, genre, averageRating, userRating, createdAt, updatedAt; nullable columns sort null last |
+| `order`         | enum         | asc (default) / desc; id breaks ties deterministically                                                       |
+| `averageRating` | int          | Minimum average, 1–10                                                                                        |
+| `userRating`    | int          | Exact rating, 1–10; auth required, otherwise 400                                                             |
+| `search`        | string       | Case-insensitive name substring, max 100 chars                                                               |
 
-Paginated responses are `{ movies, page, limit, total, totalPages }`.
+`sortBy=userRating` also requires auth and answers 400 otherwise. The current
+schema accepts `null` only for `genre` and `year`. Paginated responses are
+`{ movies, page, limit, total, totalPages }`.
 
 ### Admin
 
-Role model: super is bootstrap-only (first user) and permanent — no route
-writes a super's role, and there is intentionally no recovery path for a lost
-super account. Admins grow the admin set; only supers shrink it.
+Super is bootstrap-only and permanent; no route writes a super's role or
+recovers a lost super account. Admins grow the admin set; only supers shrink it.
 
-| Method + path                  | Auth           | Success                                                     |
-| ------------------------------ | -------------- | ----------------------------------------------------------- |
-| `PATCH /admin/promote/:userId` | admin or super | 200 `user` (role → admin), 400 already admin, 404           |
-| `PATCH /admin/demote/:userId`  | super          | 200 `user` (role → user), 400 not an admin, 404             |
-| `DELETE /admin/revoke/:userId` | admin or super | 204, revokes all of the target's refresh tokens, idempotent |
+| Method + path                  | Auth        | Success                                           |
+| ------------------------------ | ----------- | ------------------------------------------------- |
+| `PATCH /admin/promote/:userId` | admin/super | 200 `user` (role → admin), 400 already admin, 404 |
+| `PATCH /admin/demote/:userId`  | super       | 200 `user` (role → user), 400 not admin, 404      |
+| `DELETE /admin/revoke/:userId` | admin/super | 204, revokes target's refresh tokens idempotently |
 
-## Authentication scheme
+## Authentication Scheme
 
-- Password hashing: Argon2id (32 MB memory, time cost 3, parallelism 4).
-- Token pair: access JWT (15 min) + refresh JWT (7 days), separate secrets,
-  enforced token types. Access is accepted as cookie (`theatre.jwt`) or Bearer
-  header; the refresh token travels only as cookie (`theatre.refresh`).
-  Cookies are httpOnly, SameSite=Lax, Secure in production.
-- Refresh tokens are stored as SHA-256 hashes, one per device/session, so a
-  user can be logged in from several devices at once. Every login and refresh
-  issues a new row; rotation revokes the presented token before the replacement
-  is issued, so a replayed (stolen) refresh token cannot refresh. Logout
-  revokes only the calling device's token; `logout_all` (and a password
-  change) revokes every token of the user. Outstanding access JWTs are
-  stateless and stay valid until natural expiry.
-- The first registered user becomes super (admin-tier) via an atomic bootstrap
-  claim in the same transaction as the insert; no seed script exists. See
-  [Admin](#admin) for the role model.
+- Passwords use Argon2id (32 MB memory, time cost 3, parallelism 4).
+- Access JWTs last 15 minutes; refresh JWTs last 7 days, with separate secrets
+  and enforced token types. Access arrives by `theatre.jwt` cookie or Bearer
+  header; refresh uses only the `theatre.refresh` cookie. Cookies are httpOnly,
+  SameSite=Lax, and Secure in production.
+- Refresh tokens are SHA-256 hashes, one per device/session. Login and refresh
+  issue new rows; rotation revokes the presented token before replacement, and
+  sequential replay is rejected. Logout revokes the calling device;
+  `logout_all` and password change revoke all user tokens. Outstanding access
+  JWTs remain valid until natural expiry.
+- The first registered user becomes super through an atomic claim in the same
+  transaction as the user insert. No seed script exists; see [Admin](#admin).
 
 ## Database
 
-PostgreSQL, accessed through Drizzle ORM. Tables:
+| Table            | Purpose                                            |
+| ---------------- | -------------------------------------------------- |
+| `users`          | Credentials, role, timestamps                      |
+| `refresh_tokens` | Hashed active tokens, one per device/session       |
+| `movies`         | Catalog entries with optional year, runtime, genre |
+| `movie_ratings`  | One 1–10 rating per user/movie, composite PK       |
+| `watchlists`     | One row per user/movie, composite PK               |
+| `bootstrap`      | First-admin claim flag                             |
 
-| Table            | Purpose                                                |
-| ---------------- | ------------------------------------------------------ |
-| `users`          | credentials, role (user/admin/super), timestamps       |
-| `refresh_tokens` | active refresh tokens, one per device/session (hashed) |
-| `movies`         | catalog entries incl. optional year, runtime, genre    |
-| `movie_ratings`  | one rating (1–10) per user per movie, composite PK     |
-| `watchlists`     | one row per user per movie, composite PK               |
-| `bootstrap`      | first-admin claim flag                                 |
-
-Integrity (unique keys, composite primary keys, CHECK constraints) is
-enforced at the database level; CHECK literals are derived from
-`@theatre/shared` constants. Migrations are generated with
-`drizzle-kit generate`, committed, and applied by `npm run db:migrate` (the
-Docker deployment runs them as a one-shot container before the app starts).
+Unique keys, composite PKs, and CHECK constraints enforce integrity; relevant
+CHECK literals reuse `@theatre/shared` constants. Migrations are generated with
+`drizzle-kit generate`, committed, and applied with `npm run db:migrate`. Docker
+deployment runs them as a one-shot container before the app.
 
 ## Development
 
-Requires Node.js 24 and a reachable PostgreSQL instance.
+Requires Node.js 24 and reachable PostgreSQL.
 
 ```bash
-npm install                 # from repo root: one install for all workspaces
+npm install
 cp .env.example .env        # then fill in the secrets
-npm run dev                 # tsx watch, builds @theatre/shared first
+npm run dev -w @theatre/server
 ```
 
-### Configuration
-
-Source: `src/config.ts` (Zod-validated, loaded from the repo-root `.env`).
+`src/config.ts` validates the root `.env`:
 
 | Variable                       | Required | Purpose                                       |
 | ------------------------------ | -------- | --------------------------------------------- |
 | `NODE_ENV`                     | yes      | development / production / test               |
 | `SERVER_PORT`                  | yes      | HTTP port                                     |
-| `ALLOWED_ORIGINS`              | yes      | comma-separated CORS allowlist                |
-| `POSTGRES_USER/HOST/PORT/DB`   | no       | defaults to `postgres@localhost:5432/theatre` |
-| `POSTGRES_PASSWORD`            | no       | defaults to `postgres`                        |
-| `JWT_SECRET`, `REFRESH_SECRET` | yes      | ≥ 32 chars each                               |
+| `ALLOWED_ORIGINS`              | yes      | Comma-separated CORS allowlist                |
+| `POSTGRES_USER/HOST/PORT/DB`   | no       | Defaults to `postgres@localhost:5432/theatre` |
+| `POSTGRES_PASSWORD`            | no       | Defaults to `postgres`                        |
+| `JWT_SECRET`, `REFRESH_SECRET` | yes      | At least 32 chars each                        |
 
 ### Scripts
 
-| Command                       | Purpose                                          |
-| ----------------------------- | ------------------------------------------------ |
-| `npm run dev`                 | tsx watch (rebuilds shared first)                |
-| `npm run build`               | tsc -b (includes shared via project reference)   |
-| `npm run start`               | run built output (`dist/index.js`)               |
-| `npm run test` / `test:watch` | Vitest suite                                     |
-| `npm run typecheck`           | tsc --noEmit over main, node, and test tsconfigs |
-| `npm run generate`            | drizzle-kit migration generation                 |
-| `npm run db:migrate`          | apply migrations                                 |
-| `npm run ci`                  | typecheck + test (what CI runs)                  |
+Run these with `npm run <script> -w @theatre/server` from the root:
+
+| Script                | Purpose                                               |
+| --------------------- | ----------------------------------------------------- |
+| `dev`                 | tsx watch; predev builds shared                       |
+| `build`               | `tsc -b`, including the shared project reference      |
+| `start`               | Run built `dist/index.js`                             |
+| `test` / `test:watch` | Run once / watch the Vitest suite                     |
+| `typecheck`           | Check main, node, and test tsconfigs without emitting |
+| `generate`            | Generate a drizzle-kit migration                      |
+| `migrate`             | drizzle-kit migration CLI                             |
+| `db:migrate`          | Apply migrations through `src/db/migrate.ts`          |
+| `ci`                  | Local typecheck + test aggregate                      |
+
+## Deployment
+
+The multi-stage Dockerfile builds shared and server code from the repo root.
+Compose runs migrations as a one-shot container before the app, sets
+`NODE_ENV=production`, overrides `POSTGRES_HOST=db` and `POSTGRES_PORT=5432`,
+publishes `SERVER_PORT`, and mounts the logs volume at `/app/data`. The root
+README owns client and remote-deployment settings.
 
 ## Testing
 
-The suite runs against a real PostgreSQL instance, in a dedicated pipeline
-database (`theatre_test`): one drop/create/migrate per run (`globalSetup`),
-registered with a refusal to target non-local hosts, and all tables truncated
-between files (`resetDB`). Development and production data are never touched.
+Run with `npm test -w @theatre/server`. The suite uses dedicated database
+`theatre_test`: `globalSetup` drops/recreates/migrates it once at startup and
+refuses non-local hosts. Participating files truncate tables in per-test hooks
+via `resetDB`; the database remains until the next setup. Dev/prod data is never
+touched, and test commands must not run concurrently.
 
-```bash
-npm test
-```
-
-Coverage spans two layers: the query layer (`tests/db/`) and the HTTP
-surface (`tests/http/`) — the latter runs supertest against the exported
-`app`, covering every endpoint's happy path, auth gates, and validation
-failures, including the auth cookie lifecycle (register, login, refresh
-rotation, logout revocation), multi-device session isolation (per-device
-logout, logout-all, cross-user isolation), and admin role management
-(promote/demote/revoke, including the super invariants).
+Coverage spans `tests/db/` and supertest HTTP tests in `tests/http/`: happy paths,
+auth gates, and validation cases across the API. Focused suites cover the auth
+cookie lifecycle (register, login, refresh rotation, logout revocation),
+multi-device isolation (per-device logout, logout-all, cross-user isolation), and
+admin role management (promote/demote/revoke and super invariants). It does not
+assert every validation case for every endpoint.
 
 ## Conventions
 
-- ESM throughout: NodeNext module resolution, explicit `.js` extensions on
-  relative imports.
-- Adding a table: schema in `src/db/schema/`, migration via drizzle-kit, a
-  barrel entry in `src/db/index.ts`, error-handler entries for new constraint
-  names.
+See [AGENTS.md](../../AGENTS.md) for ESM, migration, constraint, and error-handler
+rules. When adding a table, also add its schema, generated migration, and database
+barrel entry.

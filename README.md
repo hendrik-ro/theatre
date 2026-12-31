@@ -7,251 +7,148 @@
 [![Testing](https://github.com/hendrik-ro/theatre/actions/workflows/testing.yml/badge.svg)](https://github.com/hendrik-ro/theatre/actions/workflows/testing.yml)
 
 Theatre is a movie-tracking app — a shared library where users add, browse, and
-watchlist movies, rate them, and compare their ratings with others. It is built
-as a portfolio project: the focus is on backend engineering, with the client
-providing a complete, deployable front end so the whole stack can be shown end
-to end.
+watchlist movies, rate them, and compare ratings. It is a backend-focused
+portfolio project with a complete, deployable React front end demonstrating the
+stack end to end.
 
-The code is organized as an npm-workspaces monorepo, with each package owning
-its own focused documentation:
+The npm-workspaces monorepo keeps package documentation next to the code:
 
-| Package           | Path                                   | Build                                   | Contents                                                                           |
-| ----------------- | -------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `@theatre/server` | [`packages/server/`](packages/server/) | `tsc -b`, runs as a Node process        | Express/PostgreSQL REST API — endpoints, architecture, auth scheme, testing, setup |
-| `@theatre/client` | [`packages/client/`](packages/client/) | Vite bundle served by nginx             | React SPA — features, structure, setup                                             |
-| `@theatre/shared` | [`packages/shared/`](packages/shared/) | consumed at build time by both packages | Zod schemas and inferred TypeScript models — the API contract used by both sides   |
+| Package           | Documentation                                            | Build                  | Contents                                        |
+| ----------------- | -------------------------------------------------------- | ---------------------- | ----------------------------------------------- |
+| `@theatre/server` | [`packages/server/README.md`](packages/server/README.md) | `tsc -b`; Node process | Express/PostgreSQL API, auth, database, testing |
+| `@theatre/client` | [`packages/client/README.md`](packages/client/README.md) | Vite bundle; nginx     | React SPA features, structure, testing          |
+| `@theatre/shared` | [`packages/shared/README.md`](packages/shared/README.md) | `tsc -b` → `dist/`     | Zod API contract and inferred types             |
 
-## Why a Portfolio Project
+## Portfolio Focus
 
-The project demonstrates the full life of a production-minded web service — not
-just feature code, but the surrounding engineering:
+The project demonstrates the engineering around the feature code:
 
-- **Deliberate backend design** — a layered REST API with thin routes,
-  controllers free of SQL, a dedicated query layer, and a central error handler
-  mapping every failure mode to consistent JSON responses
-- **Authentication from scratch** — Argon2 password hashing, a JWT
-  access/refresh token pair with rotation in HTTP-only cookies, enforced token
-  types, refresh tokens stored only as hashes (one per device/session, revoked
-  per device or all at once), role-based authorization (user / admin / super),
-  and a race-free first-admin bootstrap claimed in the same
-  transaction as the first user record — no seed script, no auth framework;
-  the scheme is implemented by hand
-- **Real data integrity** — PostgreSQL with Drizzle ORM, schema-as-code,
-  generated and reviewable SQL migrations, and constraints (unique keys,
-  composite primary keys, CHECK constraints) enforced at both the API and
-  database level
-- **A single source of truth for the API contract** — Zod schemas in the shared
-  package define users, movies, and ratings; client, server, and the database
-  layer all derive from them — types via inference, runtime values for
-  validation, and even the SQL CHECK constraint literals from the same arrays —
-  so a contract change that misses one side fails the type check instead of
-  surfacing as runtime drift
-- **Testing against a real database** — a comprehensive integration and unit
-  test suite (Vitest + supertest) exercising the API surface end to end,
-  against a live PostgreSQL instance in CI — complemented by a client test
-  suite (Vitest + Testing Library) pinning the wire-contract parsing, the
-  API layer's refresh/replay behavior, and the data-loading hook, without
-  needing a database
-- **Automated releases** — Conventional Commits enforced by husky and
-  commitlint; semantic-release cuts versions, updates the changelog, and
-  publishes GitHub releases with no manual version bumps
-- **Containerized** — each deployable ships its own Dockerfile (built from the
-  repo root, so the shared contract compiles in); a root docker-compose file
-  orchestrates Postgres, one-shot migrations, and the services, ready for
-  deployment as containers on a single VPS
+- **Layered backend** — thin routes, controllers without SQL, a dedicated query
+  layer, and centralized error handling.
+- **Hand-built authentication** — Argon2, rotating JWT access/refresh tokens in
+  httpOnly cookies, role-based authorization, hashed refresh tokens, and an
+  atomic first-super bootstrap.
+- **Data and contract integrity** — PostgreSQL/Drizzle migrations and constraints
+  alongside a shared Zod contract; relevant database CHECK literals reuse shared
+  constants.
+- **Real testing** — server query and HTTP tests run against PostgreSQL. Client
+  tests are deliberately minimal and focus on the contract, API layer, and hooks
+  rather than exhaustive UI coverage because backend engineering is the portfolio
+  focus.
+- **Automated delivery** — husky/commitlint, semantic-release, Dockerfiles, and a
+  root compose file for the local full stack.
 
 ## Tech Stack
 
-All packages are written in TypeScript as ECMAScript modules and share the same
-workspace-level tooling conventions: npm workspaces, oxlint for linting,
-Prettier for formatting, husky + commitlint for commit discipline, and
-semantic-release for versioning.
+All packages use TypeScript and ECMAScript modules. Root tooling covers npm
+workspaces, oxlint, Prettier, husky/commitlint, and semantic-release.
 
-**Shared** (the API contract)
-
-- Zod schemas with inferred TypeScript types (users, movies, ratings)
-
-**Server** (the focus)
-
-- Express.js on Node.js
-- PostgreSQL with Drizzle ORM and drizzle-kit migrations
-- Zod for env config and request validation
-- argon2 + jsonwebtoken for auth
-- Vitest + supertest for integration tests
-- helmet security headers
-
-**Client**
-
-- React 19 + Vite, React Router 7 (hash router)
-- Plain React Context + hooks — no state-management or data-fetching library
-- Cookie-based auth with transparent refresh-on-401, single-flighted
-- Typed API client modules that runtime-validate responses against
-  `@theatre/shared` wire schemas
-- List state (filters, sort, page) held in the URL
-- Vitest + Testing Library: wire-contract parsing, API layer and hook tests
-- Production image served by nginx with SPA fallback
+- **Shared:** Zod schemas and inferred types for users, movies, ratings, genres,
+  and metadata.
+- **Server:** Express, PostgreSQL/Drizzle, Argon2, jsonwebtoken, Helmet, Vitest,
+  and supertest.
+- **Client:** React 19, Vite, React Router 7 (hash router), plain Context/hooks,
+  typed runtime-validated API modules, and nginx for production.
 
 ## Architecture
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                           Browser                            │
-│  ┌──────────────────────────────┐                              │
-│  │  React SPA (Context + hooks) │── REST/JSON ────┐            │
-│  └──────────────────────────────┘                              │
-└─────────────────────────────────────────────────│────────────┘
-                                                  ▼
-┌──────────────────────────────────────────────────────────────┐
-│ Express API server                                           │
-│ routes → middleware (JWT auth) → controllers → queries       │
-│                                                           │  │
-│                                                           ▼  │
-│                                     Drizzle ORM ──► Postgres │
-└──────────────────────────────────────────────────────────────┘
+```text
+Browser (React SPA) ──REST/JSON──▶ Express API ──Drizzle ORM──▶ PostgreSQL
+client ──────────────▶ @theatre/shared ◀────────────── server
 ```
 
-### Workspace layout
+Within the API, requests travel through routes → middleware → controllers →
+queries → Drizzle. The client and server depend on the shared contract, never on
+each other.
 
-```
-theatre/
-├── package.json         # workspaces + shared tooling
-├── tsconfig.base.json   # shared compiler settings
-└── packages/
-    ├── server/
-    ├── client/
-    └── shared/
-```
-
-### Dependency direction
-
-Shared code — the API contract — lives in `@theatre/shared`. The client and
-server packages both depend on it and never on each other:
-
-```
-client ──▶ shared ◀── server
-```
-
-Both sides therefore compile against the same type and schema definitions,
-keeping the client and server consistent through the shared package.
-
-### Module system
-
-All packages are ECMAScript modules (`"type": "module"`).
-
-- **server**: compiled with TypeScript's `NodeNext` resolution; relative
-  imports carry explicit `.js` extensions, and the output runs directly on
-  Node.js.
-- **client**: bundled by Vite, which resolves imports at bundling time
-  (`bundler` resolution).
+All packages are ECMAScript modules. The server uses NodeNext resolution with
+explicit `.js` relative imports and runs compiled output directly on Node.js;
+Vite uses bundler resolution for the client. Shared consumers compile against
+`dist/`. See the package READMEs for implementation details.
 
 ## Development
 
 ```bash
 npm install                          # one install for all workspaces
 cp .env.example .env                 # then fill in the JWT secrets
-podman compose up -d --build         # Postgres + migrations + API server
+podman compose up -d --build         # Postgres + migrations + API + client
 
-# or without containers (needs a reachable PostgreSQL instance):
+# Or without containers (requires reachable PostgreSQL):
 npm run dev -w @theatre/server
 npm run dev -w @theatre/client
 npm run test -w @theatre/server
 ```
 
-Shared tooling lives at the root (oxlint, Prettier, commitlint + husky);
-package-specific tooling (Vitest, Drizzle Kit, Vite) lives in the owning
-package. Environment configuration lives in a root-level `.env`; see
-`.env.example` for the expected variables.
+Configuration lives in the root `.env`; see `.env.example`. Shared tooling
+(oxlint, Prettier, commitlint/husky) lives at the root; Vitest, Drizzle Kit, and
+Vite live in their owning packages. Server/client development builds shared
+first.
+
+Useful checks are `npm run format:check`, `npm run lint`, `npm run typecheck`,
+and `npm test`. Package scripts and agent-specific safeguards are listed in
+[AGENTS.md](AGENTS.md).
 
 ## Deployment
 
-Client and server are separate deployables built from the same repo. One
-root-level `docker-compose.yml` orchestrates the stack locally; each
-deployable's `Dockerfile` builds from the repo root (`build.context: .`),
-which is what lets the server image compile `@theatre/shared` alongside
-itself. Services can also be deployed independently.
+Each deployable has a Dockerfile built from the repo root so `@theatre/shared`
+compiles into the image. Compose starts Postgres, one-shot migrations, the API,
+and the nginx client; services can also be deployed independently.
 
-- **server** — multi-stage Docker build; migrations run as a separate one-shot
-  container before the app starts.
-- **client** — Vite production build served by nginx.
-- **postgres** — managed by the compose file, with a healthcheck gating the
-  migrate and app services.
+Postgres has a healthcheck that gates migration and the API. Migration must
+complete successfully before the API starts, and the client starts after the API.
+The compose file also publishes the API and client on their configured host ports.
+
+The supplied defaults target **localhost**, not a remote VPS. Remote deployment
+must adjust the client build's `VITE_API_URL` to a publicly reachable API origin,
+allow the client origin in `ALLOWED_ORIGINS`, and use HTTPS for Secure auth
+cookies. See the client and server READMEs for image-specific details.
 
 ## CI/CD
 
-- **Testing** — on every pull request and push to main: format check, lint,
-  typecheck, and the Vitest suites — the server's against a real PostgreSQL
-  service, the client's (contract parsing, API layer, hooks) database-free
-- **Dependency audit** — `npm audit` against production dependencies, on pull
-  requests and pushes to main
-- **Release** — on push to main: Semantic Release under a GitHub App token
-  (see Versioning); manual re-runs via `workflow_dispatch`
+- **Testing:** pull requests, pushes to `main`, and manual dispatches run format
+  checking, lint, typecheck, and Vitest. Server tests use a PostgreSQL service;
+  client tests need no database. Pull requests also run commitlint.
+- **Dependency audit:** production dependencies are audited on pull requests and
+  pushes to `main`.
+- **Release:** pushes to `main` run semantic-release under a GitHub App token;
+  manual dispatch is also available.
+
+Root `npm run ci` is a local aggregate of workspace `ci` scripts, lint, and
+commitlint—not an exact reproduction of GitHub Testing. Run
+`npm run format:check` separately as well.
 
 ## Roadmap
 
-The rebuild of the project in this monorepo is ongoing and broken into stages:
+| Stage            | Status                                                                  | Next                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1. Server core   | Done: auth, sessions, movies, ratings, watchlists, and query/HTTP tests | —                                                                                                         |
+| 2. Shared models | Done: users, movies, ratings, genres, and metadata                      | Extend the contract with new domains                                                                      |
+| 3. Admin tools   | Done: revoke, promote, and demote                                       | Govern movie create/edit; currently any authenticated user can do both, while delete requires admin/super |
+| 4. New features  | Next                                                                    | Series, seasons, and episodes                                                                             |
+| 5. Client        | Done: auth, browsing, statistics, watchlist, and write/rating flows     | Keep coverage minimal per the portfolio policy above                                                      |
 
-1. **Server development** — rebuilt in small logical steps; work is done
-   mostly by hand:
-   - users & authentication — done, covered by the test suites
-   - session management — done: one refresh token per device/session, revoked
-     per device (logout), all at once (logout from all devices), and on
-     password change; rotation revokes the presented token so a replayed
-     token cannot refresh; covered by multi-device session tests
-   - movies — done: schema, queries, pagination/filtering/sorting, and CRUD
-     routes
-   - ratings — movie ratings done as a `movies` sub-resource
-     (`PUT|DELETE /movies/:movieId/rating`); see the domain-scoped ratings
-     model in `@theatre/shared`
-   - HTTP end-to-end test suite (supertest) — done
-   - watchlists — done as a self-scoped slice of the movies query
-     (`GET|POST|DELETE /users/watchlist[/:movieId]`)
-2. **Shared models** — declaring the API contract as Zod schemas, by hand;
-   users, movies, and ratings are in place
-3. **Admin tools** — done: revoke a user's refresh tokens, promote a user to
-   admin, demote an admin to user (super only); remaining: govern movie writes
-   (currently any authenticated user may create and edit movies, only admins
-   delete — to be finalized with the roles rework)
-4. **New features** — once parity with the previous implementation is
-   reached, starting with a Series data model — TV programs, separate from
-   movies, structured into seasons and episodes. Episodes are rateable
-   individually (`episode_ratings`, mirroring `movie_ratings`); series and
-   season ratings are derived as the average of their episodes' ratings, not
-   stored or settable
-5. **Client development** — done: the React SPA rebuilt on top of the finished
-   server and shared contract (AI-driven implementation with manual review) —
-   typed API client, cookie-based auth (register/login/logout with transparent
-   refresh), movies browsing (list with URL-backed filters/sort/pagination,
-   detail page), statistics, watchlist (authenticated `/watchlist` page,
-   add/remove toggle on the detail page), movie write flows (add/edit form
-   validated against the shared schemas), rating (1–10 control on the detail
-   page, backed by the ratings sub-resource), and a client test suite
-   (contract parsing, API layer, useApi hook, helpers). Remaining: component
-   tests once the UI settles — until then, the new-features stage (4) is next
+The proposed Series model keeps TV programs separate from movies and structures
+them into seasons and episodes. Episodes would be rateable individually; series
+and season ratings would derive from episode averages rather than stored ratings.
 
 ## Versioning
 
-Semantic Release on Conventional Commits: the project carries a single
-version, published as tags and GitHub Releases, with `CHANGELOG.md` updated
-and committed with `[skip ci]` — no manual version bumps. The release commit
-is pushed by a dedicated GitHub App token, which is also what allows writing
-to the protected main branch.
+Semantic Release uses Conventional Commits and maintains one **root release
+version**, published through tags and GitHub Releases—no manual version bumps.
+It updates `CHANGELOG.md`, `package.json`, and `package-lock.json`, then commits
+with `[skip ci]`. Private workspace package versions are not independently
+released. A dedicated GitHub App token pushes release commits to protected
+`main`.
 
 ## Development Approach
 
-The two main components are deliberately built with opposite AI-assisted
-workflows:
+- **Server:** implement by hand, then review and refine with AI in repeated
+  design/review cycles.
+- **Client:** implement with AI, then review and correct manually in repeated
+  implementation/review cycles.
 
-- **Server** — implement by hand, review with AI: each feature is designed and
-  written manually, then reviewed by an AI assistant for bugs, edge cases, and
-  improvements, and refined in a repeated cycle
-- **Client** — AI implements, review by hand: each feature is implemented by an
-  AI assistant, then reviewed and corrected manually, and refined in a repeated
-  cycle
-
-The backend is the heart of the project, so it is built with full human control
-over the design and implementation; the client is supporting infrastructure for
-demonstrating the backend, so it serves as the counterpart exercise in
-AI-driven implementation.
+This keeps human control over backend design while using the client as the
+counterpart AI-assisted implementation exercise.
 
 ## License
 

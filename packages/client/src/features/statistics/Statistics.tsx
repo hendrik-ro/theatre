@@ -1,10 +1,13 @@
-import type { MetaData } from "@theatre/shared";
+import type { Genre, MetaData } from "@theatre/shared";
+import { Link } from "react-router-dom";
 import { fetchMetaData } from "../../api/meta";
 import { useApi } from "../../hooks/useApi";
 
 interface Cell {
   label: string;
   count: number;
+  // Raw enum value for the filter link; null marks the "No genre" bucket.
+  genre: Genre | null;
 }
 
 // Capitalize the genre enum values ("crime" → "Crime") for display.
@@ -21,14 +24,15 @@ function genreCells(meta: MetaData): Cell[] {
       .map((entry) => [entry.genre, entry.count]),
   );
 
-  const cells = meta.genres.map((genre) => ({
+  const cells: Cell[] = meta.genres.map((genre) => ({
     label: genreLabel(genre),
     count: countByGenre.get(genre) ?? 0,
+    genre,
   }));
 
   const noGenre = meta.moviesPerGenre.find((entry) => entry.genre === null);
   if (noGenre) {
-    cells.push({ label: "No genre", count: noGenre.count });
+    cells.push({ label: "No genre", count: noGenre.count, genre: null });
   }
   return cells.sort((a, b) => b.count - a.count);
 }
@@ -50,13 +54,20 @@ function GenreHeatmap({ title, cells }: { title: string; cells: Cell[] }) {
       <h3>{title}</h3>
       <ul className="genreHeat">
         {cells.map((cell) => (
-          <li
-            key={cell.label}
-            className={`heatCell heat${heatStep(cell.count, max)}`}
-            title={`${cell.label}: ${cell.count} movies`}
-          >
-            <span className="heatCount">{cell.count}</span>
-            <span className="heatLabel">{cell.label}</span>
+          <li key={cell.label}>
+            <Link
+              className={`heatCell heat${heatStep(cell.count, max)}`}
+              // The API maps genre=null to movies without a genre.
+              to={
+                cell.genre === null
+                  ? "/movies?genre=null"
+                  : `/movies?genre=${cell.genre}`
+              }
+              title={`${cell.label}: ${cell.count} movies — click to filter the movies list`}
+            >
+              <span className="heatCount">{cell.count}</span>
+              <span className="heatLabel">{cell.label}</span>
+            </Link>
           </li>
         ))}
       </ul>

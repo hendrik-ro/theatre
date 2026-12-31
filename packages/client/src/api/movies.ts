@@ -49,14 +49,15 @@ export type ApiMovieRated = z.infer<typeof apiMovieRatedSchema>;
 export type ApiMoviesPaginated = z.infer<typeof apiMoviesPaginatedSchema>;
 export type ApiRating = z.infer<typeof apiRatingSchema>;
 
-// Query values arrive URL-encoded; serialize skips null/undefined so
-// unset filters simply vanish from the query string.
+// Query values arrive URL-encoded. Undefined means "unset" and is
+// skipped; null is a real filter value ("no genre"/"no year") and
+// round-trips as the literal "null", which the shared query schema
+// maps back to null on parse.
 export function serializeMovieQuery(query: MovieQuery): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== null) {
-      params.set(key, String(value));
-    }
+    if (value === undefined) continue;
+    params.set(key, value === null ? "null" : String(value));
   }
   return params.toString();
 }

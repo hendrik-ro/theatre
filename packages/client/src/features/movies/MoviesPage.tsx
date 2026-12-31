@@ -100,15 +100,24 @@ export default function MoviesPage() {
         />
         <select
           aria-label="Filter by genre"
-          value={query.genre ?? ""}
+          value={query.genre === null ? "null" : (query.genre ?? "")}
           onChange={(e) => {
             const value = e.target.value;
-            // Safe: every option value is a member of the shared
-            // `genres` array the options are rendered from.
-            updateQuery({ genre: value === "" ? undefined : (value as Genre) });
+            // "" clears the filter, "null" filters movies without a
+            // genre; anything else is a member of the shared `genres`
+            // array the options are rendered from.
+            updateQuery({
+              genre:
+                value === ""
+                  ? undefined
+                  : value === "null"
+                    ? null
+                    : (value as Genre),
+            });
           }}
         >
           <option value="">All genres</option>
+          <option value="null">No genre</option>
           {genres.map((genre) => (
             <option key={genre} value={genre}>
               {genreLabel(genre)}

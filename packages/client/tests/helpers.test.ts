@@ -11,10 +11,13 @@ describe("serializeMovieQuery", () => {
     );
   });
 
-  it("omits undefined and null values", () => {
+  it("omits undefined and round-trips null as the literal 'null'", () => {
+    // null is a real filter value ("no year"/"no genre"), not "unset" —
+    // the shared query schema maps the literal back to null on parse.
     expect(
       serializeMovieQuery({ genre: undefined, year: null, search: "neo" }),
-    ).toBe("search=neo");
+    ).toBe("year=null&search=neo");
+    expect(serializeMovieQuery({ genre: null })).toBe("genre=null");
   });
 
   it("returns an empty string for an empty query", () => {

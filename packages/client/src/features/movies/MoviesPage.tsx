@@ -85,7 +85,7 @@ export default function MoviesPage() {
       {status === "authenticated" && (
         <p>
           <Link to="/movies/new" className="addMovieLink">
-            + Add movie
+            Add a movie
           </Link>
         </p>
       )}

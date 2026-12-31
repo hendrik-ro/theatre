@@ -37,28 +37,28 @@ just feature code, but the surrounding engineering:
   transaction as the first user record — no seed script, no auth framework;
   the scheme is implemented by hand
 - **Real data integrity** — PostgreSQL with Drizzle ORM, schema-as-code,
-  generated and reviewable SQL migrations, and constraints (unique keys,
-  composite primary keys, CHECK constraints) enforced at both the API and
-  database level
+  generated and reviewable SQL migrations, and API validation working alongside
+  database constraints (unique keys, composite primary keys, CHECK constraints)
 - **A single source of truth for the API contract** — Zod schemas in the shared
-  package define users, movies, and ratings; client, server, and the database
-  layer all derive from them — types via inference, runtime values for
-  validation, and even the SQL CHECK constraint literals from the same arrays —
-  so a contract change that misses one side fails the type check instead of
-  surfacing as runtime drift
-- **Testing against a real database** — a comprehensive integration and unit
-  test suite (Vitest + supertest) exercising the API surface end to end,
-  against a live PostgreSQL instance in CI — complemented by a client test
-  suite (Vitest + Testing Library) pinning the wire-contract parsing, the
-  API layer's refresh/replay behavior, and the data-loading hook, without
-  needing a database
+  package define users, movies, ratings, genres, and metadata. Client and server
+  derive types and runtime validation from them, and the database schema reuses
+  relevant shared constants for CHECK constraints, keeping the layers aligned
+- **Testing against a real database** — a comprehensive server integration
+  and unit test suite (Vitest + supertest) exercising the API surface end to
+  end against a live PostgreSQL instance in CI — complemented by a
+  deliberately minimal client suite (Vitest + Testing Library) pinning
+  wire-contract parsing, the API layer's refresh/replay behavior, and the
+  data-loading hook without needing a database. Client tests stay focused on
+  the backend contract rather than exhaustive component coverage because
+  this is a backend-focused portfolio project
 - **Automated releases** — Conventional Commits enforced by husky and
   commitlint; semantic-release cuts versions, updates the changelog, and
   publishes GitHub releases with no manual version bumps
 - **Containerized** — each deployable ships its own Dockerfile (built from the
   repo root, so the shared contract compiles in); a root docker-compose file
-  orchestrates Postgres, one-shot migrations, and the services, ready for
-  deployment as containers on a single VPS
+  orchestrates Postgres, one-shot migrations, the API, and the client for local
+  full-stack use. Remote deployment requires public API, CORS, and TLS
+  configuration rather than the supplied localhost defaults
 
 ## Tech Stack
 
@@ -69,7 +69,7 @@ semantic-release for versioning.
 
 **Shared** (the API contract)
 
-- Zod schemas with inferred TypeScript types (users, movies, ratings)
+- Zod schemas with inferred TypeScript types (users, movies, ratings, genres, and metadata)
 
 **Server** (the focus)
 
@@ -84,11 +84,13 @@ semantic-release for versioning.
 
 - React 19 + Vite, React Router 7 (hash router)
 - Plain React Context + hooks — no state-management or data-fetching library
-- Cookie-based auth with transparent refresh-on-401, single-flighted
+- Cookie-based auth with transparent refresh-on-401 and focus/visibility
+  keep-alive, single-flighted
 - Typed API client modules that runtime-validate responses against
   `@theatre/shared` wire schemas
-- List state (filters, sort, page) held in the URL
-- Vitest + Testing Library: wire-contract parsing, API layer and hook tests
+- List request state (filters, sort, page) held in the URL
+- Deliberately minimal Vitest + Testing Library suite: contract parsing, API
+  layer, and hook tests
 - Production image served by nginx with SPA fallback
 
 ## Architecture
@@ -149,7 +151,7 @@ All packages are ECMAScript modules (`"type": "module"`).
 ```bash
 npm install                          # one install for all workspaces
 cp .env.example .env                 # then fill in the JWT secrets
-podman compose up -d --build         # Postgres + migrations + API server
+podman compose up -d --build         # Postgres + migrations + API + client
 
 # or without containers (needs a reachable PostgreSQL instance):
 npm run dev -w @theatre/server
@@ -176,15 +178,25 @@ itself. Services can also be deployed independently.
 - **postgres** — managed by the compose file, with a healthcheck gating the
   migrate and app services.
 
+The supplied compose defaults target localhost. A remote deployment must adjust
+the client build's `VITE_API_URL` to a publicly reachable API origin, allow the
+client origin in `ALLOWED_ORIGINS`, and use HTTPS so the Secure auth cookies work.
+
 ## CI/CD
 
-- **Testing** — on every pull request and push to main: format check, lint,
-  typecheck, and the Vitest suites — the server's against a real PostgreSQL
-  service, the client's (contract parsing, API layer, hooks) database-free
+- **Testing** — on pull requests, pushes to main, and manual dispatches:
+  format check, lint, typecheck, and the Vitest suites — the server's against a
+  real PostgreSQL service, the client's deliberately minimal suite
+  (contract parsing, API layer, hooks) database-free. Pull requests also run
+  commitlint
 - **Dependency audit** — `npm audit` against production dependencies, on pull
   requests and pushes to main
 - **Release** — on push to main: Semantic Release under a GitHub App token
   (see Versioning); manual re-runs via `workflow_dispatch`
+
+Root `npm run ci` is a local aggregate of workspace `ci` scripts, lint, and
+commitlint, not an exact reproduction of GitHub Testing; run
+`npm run format:check` separately as well.
 
 ## Roadmap
 
@@ -195,8 +207,8 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
    - users & authentication — done, covered by the test suites
    - session management — done: one refresh token per device/session, revoked
      per device (logout), all at once (logout from all devices), and on
-     password change; rotation revokes the presented token so a replayed
-     token cannot refresh; covered by multi-device session tests
+     password change; rotation revokes the presented token before replacement,
+     and sequential replay rejection is covered by tests
    - movies — done: schema, queries, pagination/filtering/sorting, and CRUD
      routes
    - ratings — movie ratings done as a `movies` sub-resource
@@ -206,7 +218,7 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
    - watchlists — done as a self-scoped slice of the movies query
      (`GET|POST|DELETE /users/watchlist[/:movieId]`)
 2. **Shared models** — declaring the API contract as Zod schemas, by hand;
-   users, movies, and ratings are in place
+   users, movies, ratings, genres, and metadata are in place
 3. **Admin tools** — done: revoke a user's refresh tokens, promote a user to
    admin, demote an admin to user (super only); remaining: govern movie writes
    (currently any authenticated user may create and edit movies, only admins
@@ -220,19 +232,24 @@ The rebuild of the project in this monorepo is ongoing and broken into stages:
 5. **Client development** — done: the React SPA rebuilt on top of the finished
    server and shared contract (AI-driven implementation with manual review) —
    typed API client, cookie-based auth (register/login/logout with transparent
-   refresh), movies browsing (list with URL-backed filters/sort/pagination,
-   detail page), statistics, watchlist (authenticated `/watchlist` page,
-   add/remove toggle on the detail page), movie write flows (add/edit form
-   validated against the shared schemas), rating (1–10 control on the detail
-   page, backed by the ratings sub-resource), and a client test suite
-   (contract parsing, API layer, useApi hook, helpers). Remaining: component
-   tests once the UI settles — until then, the new-features stage (4) is next
+   refresh and focus/visibility keep-alive), movies browsing (list with
+   URL-backed filters/sort/pagination, sortable headers, detail page),
+   landing-page statistics with a clickable genre heat map, watchlist
+   (authenticated `/watchlist` page and optimistic add/remove toggles in list
+   rows and on the detail page), movie write flows (add/edit form validated
+   against the shared schemas; admin/super delete with confirmation), rating
+   (1–10 controls in a row popup and on the detail page, backed by the ratings
+   sub-resource), and a deliberately minimal client test suite (contract
+   parsing, API layer, useApi hook, helpers). Client component coverage is
+   intentionally minimal for this backend-focused portfolio. The new-features
+   stage (4) is next
 
 ## Versioning
 
-Semantic Release on Conventional Commits: the project carries a single
-version, published as tags and GitHub Releases, with `CHANGELOG.md` updated
-and committed with `[skip ci]` — no manual version bumps. The release commit
+Semantic Release on Conventional Commits: the project carries a single root
+release version, published as tags and GitHub Releases, with `CHANGELOG.md`
+updated and committed with `[skip ci]` — no manual version bumps. Private
+workspace package versions are not independently released. The release commit
 is pushed by a dedicated GitHub App token, which is also what allows writing
 to the protected main branch.
 

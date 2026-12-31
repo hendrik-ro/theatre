@@ -10,15 +10,21 @@ same definitions.
 | Module                  | Exports                                                                                                  |
 | ----------------------- | -------------------------------------------------------------------------------------------------------- |
 | `src/models/users.ts`   | Row schema, registration/login/self-update schemas, role list (`user`/`admin`/`super`), public-view type |
-| `src/models/movies.ts`  | Row/input/update/query schemas, paginated and rated list shapes, metadata shape                          |
+| `src/models/movies.ts`  | Row/input/update/query schemas, paginated and rated list shapes, separate `moviesMetaDataSchema`         |
+| `src/models/meta.ts`    | `metaDataSchema` and `MetaData` for `GET /meta`                                                          |
 | `src/models/genres.ts`  | Genre enum list and schema                                                                               |
-| `src/models/ratings.ts` | Rating bounds (`RATINGS`), row schema, rating input schema                                               |
-| `src/index.ts`          | Barrel — consumers import from `@theatre/shared` only                                                    |
+| `src/models/ratings.ts` | Rating bounds (`RATINGS`), row/input/query schemas                                                       |
+| `src/index.ts`          | Public barrel — consumers import from `@theatre/shared` only                                             |
 
-Constants exported here — `genres`, `userRoles`, `RATINGS`, `FIRST_MOVIE_YEAR`,
-`MOVIE_NAME`, `MOVIE_RUNTIME` — are also the source of the server's SQL CHECK
-constraint literals: values may enter the database only by passing the same
-definition the API validates with.
+The barrel is authoritative: not every module-level export is re-exported from
+the package root. For example, `ratingSchema` is not available to package
+consumers. The separate `moviesMetaDataSchema` in `models/movies.ts` is not used
+by the current `/meta` endpoint or client.
+
+The relevant shared constants — `genres`, `userRoles`, `RATINGS`,
+`FIRST_MOVIE_YEAR`, and `MOVIE_RUNTIME` — also source the server's SQL CHECK
+constraint literals. Other validation constants, including `MOVIE_NAME`, are
+API-side constraints unless the database schema explicitly reuses them.
 
 ## Usage
 
@@ -32,8 +38,10 @@ Vite (`bundler` resolution).
 
 ### Derivation pattern
 
-Row schemas are canonical; every other shape derives from them instead of
-re-declaring fields:
+Canonical field schemas hold the constraints. Row schemas compose those fields;
+input, update, and query schemas reuse them with the appropriate optionality or
+nullability. Where a shape is a strict subset or extension of a row, `pick` and
+`extend` express that relationship directly:
 
 ```ts
 // DB row
@@ -56,16 +64,20 @@ export const movieRatingSchema = ratingSchema.pick({
 export const movieRatingInputSchema = movieRatingSchema.pick({ rating: true });
 ```
 
-A contract change therefore fails type checks on the consumer side rather than
-surfacing as runtime drift between client, server, and database.
+Deriving shapes this way helps prevent drift between client, server, and
+database; consumer type checks and wire-schema tests provide additional
+protection.
 
 ### Query strings
 
-`movieQuerySchema` preprocesses GET parameters, since everything arrives as a
-string: `"null"` becomes `null` (meaning "match absent values"), numeric
-fields are coerced, and unknown values are rejected. Parse request query
-strings with this schema on the server; build them with its types on the
-client.
+`movieQuerySchema` coerces numeric fields and validates enum values. For
+`genre` and `year` only, the literal `"null"` becomes `null` (meaning "match
+absent values") and an empty string becomes `undefined`. Other fields do not
+accept `"null"` as a null value. Invalid values for declared fields are
+rejected; unrecognized query keys are stripped by the plain `z.object`.
+
+Parse request query strings with this schema on the server. The client builds
+them from `MovieQuery` with `serializeMovieQuery()` in `src/api/movies.ts`.
 
 ## Adding a model
 
@@ -76,8 +88,8 @@ client.
    `episodeRatings` for the future series model) so sibling domains stay
    parallel.
 3. Export schemas and types from `src/index.ts`.
-4. On the server side, derive CHECK constraints from the new constants and
-   register their names with the error handler. See
+4. On the server side, reuse relevant constants for CHECK constraints and
+   register new constraint names and messages with the error handler. See
    `packages/server/README.md`.
 
 ## Development
@@ -88,5 +100,5 @@ npm run typecheck
 ```
 
 Consumers compile against `dist/`, not source — rebuild after changing files
-here. The server's `predev` script and the repo-root `typecheck` script both
-handle this automatically.
+here. The server/client `predev` scripts, the client `prebuild` script, and the
+repo-root `typecheck` script handle this automatically.

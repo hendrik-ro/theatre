@@ -453,7 +453,9 @@ body {
   margin-top: 0.5rem;
 }
 
-.landingActions a {
+.landingActions a,
+.addMovieLink {
+  display: inline-block;
   padding: 0.5rem 1.25rem;
   border: 1px solid #2a2a35;
   border-radius: 0.375rem;
@@ -462,7 +464,8 @@ body {
   font-weight: 600;
 }
 
-.landingActions a:hover {
+.landingActions a:hover,
+.addMovieLink:hover {
   border-color: #7c6cf0;
 }
 
@@ -689,4 +692,38 @@ body {
 .confirmActions .confirmDanger:hover:not(:disabled) {
   border-color: #f07070;
   background-color: rgb(240 112 112 / 0.12);
+}
+
+/* Sortable table headers: button inherits the header typography */
+.moviesTable th button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.moviesTable th button:hover {
+  color: #ececf1;
+}
+
+/* Active sort indication: arrow in the label plus a subtle accent */
+.moviesTable th button.sortActive {
+  color: #b3a8ff;
+}
+
+.movieFilters button.sortActive {
+  border-color: rgb(124 108 240 / 0.55);
+  background-color: rgb(124 108 240 / 0.12);
+  color: #b3a8ff;
+}
+
+.sortByLabel {
+  color: #9a9aad;
+  font-size: 0.875rem;
+  align-self: center;
 }

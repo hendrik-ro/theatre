@@ -18,6 +18,7 @@ import {
   MoviesPagination,
   MoviesTable,
   withWatchlistFlag,
+  type MovieSortKey,
 } from "./MovieTable";
 
 // Invalid manual URLs (e.g. ?page=abc) degrade to defaults instead of
@@ -27,18 +28,13 @@ function queryFromParams(params: URLSearchParams): MovieQuery {
   return parsed.success ? parsed.data : {};
 }
 
-type SortBy = NonNullable<MovieQuery["sortBy"]>;
-
-const SORT_OPTIONS = [
-  ["name", "Name"],
-  ["year", "Year"],
-  ["runtime", "Runtime"],
-  ["genre", "Genre"],
-  ["averageRating", "Average rating"],
-  ["userRating", "Your rating"],
-  ["createdAt", "Added"],
-  ["updatedAt", "Updated"],
-] as const satisfies ReadonlyArray<[SortBy, string]>;
+// createdAt/updatedAt have no table column, so they get these buttons
+// in the filter bar. Default direction: newest first (desc), flipping
+// on repeat clicks — same interaction as the column headers.
+const DATE_SORTS: Array<{ label: string; sortBy: MovieSortKey }> = [
+  { label: "last added", sortBy: "createdAt" },
+  { label: "last updated", sortBy: "updatedAt" },
+];
 
 export default function MoviesPage() {
   const [params, setParams] = useSearchParams();
@@ -136,37 +132,30 @@ export default function MoviesPage() {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
         />
-        <select
-          aria-label="Sort by"
-          value={query.sortBy ?? ""}
-          onChange={(e) => {
-            const value = e.target.value;
-            // Safe: option values come from SORT_OPTIONS, typed as
-            // members of the shared sortBy enum.
-            updateQuery({
-              sortBy: value === "" ? undefined : (value as SortBy),
-            });
-          }}
-        >
-          <option value="">No sorting</option>
-          {SORT_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>
+        <span className="sortByLabel">Sort by:</span>
+        {DATE_SORTS.map(({ label, sortBy }) => {
+          const active = query.sortBy === sortBy;
+          // Effective order falls back to the server default (asc).
+          const order = query.order ?? "asc";
+          return (
+            <button
+              key={sortBy}
+              type="button"
+              className={active ? "sortActive" : ""}
+              aria-pressed={active}
+              title={`Sort by ${label}`}
+              onClick={() =>
+                updateQuery({
+                  sortBy,
+                  order: active ? (order === "asc" ? "desc" : "asc") : "desc",
+                })
+              }
+            >
               {label}
-            </option>
-          ))}
-        </select>
-        {query.sortBy && (
-          <button
-            type="button"
-            onClick={() =>
-              updateQuery({
-                order: query.order === "desc" ? "asc" : "desc",
-              })
-            }
-          >
-            {query.order === "desc" ? "↓ Desc" : "↑ Asc"}
-          </button>
-        )}
+              {active && (order === "asc" ? " ↑" : " ↓")}
+            </button>
+          );
+        })}
         {hasFilters && (
           <button type="button" onClick={() => setParams("")}>
             Clear
@@ -194,6 +183,8 @@ export default function MoviesPage() {
           <>
             <MoviesTable
               movies={data.movies}
+              sort={{ by: query.sortBy, order: query.order }}
+              onSort={(by, order) => updateQuery({ sortBy: by, order })}
               actions={
                 status === "authenticated"
                   ? {

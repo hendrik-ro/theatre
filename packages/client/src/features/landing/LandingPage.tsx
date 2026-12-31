@@ -22,10 +22,7 @@ export default function LandingPage() {
         <nav className="landingActions">
           <Link to="/movies">Browse movies</Link>
           {authed ? (
-            <>
-              <Link to="/movies/new">Add a movie</Link>
-              <Link to="/watchlist">My watchlist</Link>
-            </>
+            <Link to="/movies/new">Add a movie</Link>
           ) : (
             <>
               <Link to="/login">Log in</Link>

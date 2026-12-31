@@ -1,28 +1,47 @@
 // The logged-in user's watchlist: same MoviesPaginated shape as the
-// movies list, so it shares the table and pagination pieces. Page state
-// lives in the URL, like MoviesPage. Reached only when authenticated
-// (RequireAuth), and the API answers 401 otherwise.
+// movies list, so it shares the table and pagination pieces. Page and
+// sort state live in the URL, like MoviesPage. Reached only when
+// authenticated (RequireAuth), and the API answers 401 otherwise.
 import { movieQuerySchema } from "@theatre/shared";
 import { Link, useSearchParams } from "react-router-dom";
+import { serializeMovieQuery } from "../../api/movies";
 import { fetchWatchlist } from "../../api/watchlists";
 import { useApi } from "../../hooks/useApi";
-import { MoviesPagination, MoviesTable, withWatchlistFlag } from "./MovieTable";
+import {
+  MoviesPagination,
+  MoviesTable,
+  withWatchlistFlag,
+  type MovieSortKey,
+  type SortOrder,
+} from "./MovieTable";
 
 export default function WatchlistPage() {
   const [params, setParams] = useSearchParams();
-  // Only page state for now; the endpoint accepts the full MovieQuery
-  // if filters become useful here later.
   const parsed = movieQuerySchema.safeParse(Object.fromEntries(params));
   const query = parsed.success ? parsed.data : {};
-  const page = params.get("page") ?? "";
+  // The key is the full serialized query: page AND sort changes must
+  // refetch, and personal fields change with the session (RequireAuth
+  // guarantees authenticated here, so status is constant).
   const { data, error, loading, reload, updateData } = useApi(
     () => fetchWatchlist(query),
-    page,
+    serializeMovieQuery(query),
   );
 
   function updatePage(next: number) {
     params.set("page", String(next));
     setParams(params);
+  }
+
+  function updateSort(by: MovieSortKey, order: SortOrder) {
+    const next = movieQuerySchema.safeParse({
+      ...query,
+      sortBy: by,
+      order,
+      page: 1,
+    });
+    if (next.success) {
+      setParams(serializeMovieQuery(next.data));
+    }
   }
 
   return (
@@ -47,6 +66,8 @@ export default function WatchlistPage() {
           <>
             <MoviesTable
               movies={data.movies}
+              sort={{ by: query.sortBy, order: query.order }}
+              onSort={updateSort}
               actions={{
                 onWatchlistChange: (movieId, inWatchlist) =>
                   updateData((current) => {

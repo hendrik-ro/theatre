@@ -1,3 +1,20 @@
+# [2.1.0](https://github.com/hendrik-ro/theatre/compare/v2.0.0...v2.1.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **client:** align css, sorting ui ([1e32061](https://github.com/hendrik-ro/theatre/commit/1e320613de00c5550ded13c885df9e4a1e9fa67d))
+* **client:** movies page spacing ([7a54332](https://github.com/hendrik-ro/theatre/commit/7a543329a102d66acbd9cc801b90642f6d8102c5))
+* **client:** table fixed size ([4753869](https://github.com/hendrik-ro/theatre/commit/4753869e42d233be568c8c5bac89deb00af12e74))
+
+
+### Features
+
+* **client:** genre short cuts on landing page ([5b4547e](https://github.com/hendrik-ro/theatre/commit/5b4547e7d1d137fa7f60aa2b485a001e4f15ff1f))
+* **client:** landing page rework, collapsed statistics ([608c0e3](https://github.com/hendrik-ro/theatre/commit/608c0e3bfa2c541457bd5e0617ebb2597f1a13e5))
+* **client:** movie table actions ([729d08e](https://github.com/hendrik-ro/theatre/commit/729d08e5fc905dc5bcfd77c00b42fe2d22e2c5d2))
+* **client:** reworked detail page ([75fef15](https://github.com/hendrik-ro/theatre/commit/75fef1511dd492cc64e56d5fa8ea2f4fccba8720))
+
 # [2.0.0](https://github.com/hendrik-ro/theatre/compare/v1.9.0...v2.0.0) (2026-12-27)
 
 

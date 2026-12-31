@@ -1,25 +1,36 @@
-// Movie detail: read-only facts plus the watchlist toggle and the
-// personal rating control. A 404 is data (the server answers
-// "Movie <id> not found"), so it renders as a panel, not a route-level
-// error.
+// Movie detail: facts, the shared watchlist toggle, the personal
+// rating control, and (for admin/super) edit + delete actions.
+// A 404 is data (the server answers "Movie <id> not found"), so it
+// renders as a panel, not a route-level error.
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { RATINGS } from "@theatre/shared";
-import { ApiError } from "../../api/client";
-import { addToWatchlist, removeFromWatchlist } from "../../api/watchlists";
-import { fetchMovie, rateMovie, removeRating } from "../../api/movies";
+import { ApiError, errorMessage } from "../../api/client";
+import {
+  RATING_VALUES,
+  deleteMovie,
+  fetchMovie,
+  rateMovie,
+  removeRating,
+} from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useAuth } from "../auth/AuthContext";
-import { genreLabel } from "./MovieTable";
+import { genreLabel } from "../../utils/format";
+import WatchlistButton from "./WatchlistButton";
 
 export default function MovieDetailPage() {
   const { movieId } = useParams();
-  const { status } = useAuth();
+  const navigate = useNavigate();
+  const { status, user } = useAuth();
+  // Mirrors the server's requireAdmin: admin or super may delete.
+  const isAdmin = user?.role === "admin" || user?.role === "super";
   const {
     data: movie,
     error,
     loading,
     reload,
+    updateData,
   } = useApi(
     () => fetchMovie(movieId ?? ""),
     // Status in the key: personal fields (userRating, inWatchlist) must
@@ -27,35 +38,26 @@ export default function MovieDetailPage() {
     `${status}:${movieId ?? ""}`,
   );
 
-  // Watchlist toggle: reload() re-reads the authoritative state from the
-  // server instead of flipping a local flag. 409 ("already in watchlist")
-  // happens when another tab added the movie first — treated as success.
-  const [watchlistError, setWatchlistError] = useState<string | null>(null);
-  const [toggling, setToggling] = useState(false);
   const [ratingPending, setRatingPending] = useState<number | null>(null);
   const [ratingError, setRatingError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  async function toggleWatchlist() {
+  // Delete: confirm dialog → DELETE → back to the list (which refetches
+  // on mount). On failure the dialog stays open with the error so the
+  // action can be retried. Ratings and watchlist entries cascade on
+  // the database side.
+  async function confirmDelete() {
     if (!movie) return;
-    setToggling(true);
-    setWatchlistError(null);
+    setDeletePending(true);
+    setDeleteError(null);
     try {
-      if (movie.inWatchlist) {
-        await removeFromWatchlist(movie.id);
-      } else {
-        await addToWatchlist(movie.id);
-      }
-      reload();
+      await deleteMovie(movie.id);
+      navigate("/movies");
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        reload();
-      } else {
-        setWatchlistError(
-          err instanceof Error ? err.message : "Watchlist update failed",
-        );
-      }
-    } finally {
-      setToggling(false);
+      setDeleteError(errorMessage(err, "Delete failed"));
+      setDeletePending(false);
     }
   }
 
@@ -77,7 +79,7 @@ export default function MovieDetailPage() {
             : `Could not load the movie: ${error.message}`}
         </p>
         {!notFound && (
-          <button type="button" onClick={reload}>
+          <button type="button" className="btn" onClick={reload}>
             Retry
           </button>
         )}
@@ -96,10 +98,6 @@ export default function MovieDetailPage() {
   // call. reload() re-reads the authoritative state, including the SQL
   // AVG — the average is never computed client-side. ratingPending holds
   // the value in flight so the whole control reads as busy.
-  const ratingValues = Array.from(
-    { length: RATINGS.max - RATINGS.min + 1 },
-    (_, i) => i + RATINGS.min,
-  );
 
   async function setRating(value: number) {
     if (!movie) return;
@@ -109,7 +107,7 @@ export default function MovieDetailPage() {
       await rateMovie(movie.id, value);
       reload();
     } catch (err) {
-      setRatingError(err instanceof Error ? err.message : "Rating failed");
+      setRatingError(errorMessage(err, "Rating failed"));
     } finally {
       setRatingPending(null);
     }
@@ -123,7 +121,7 @@ export default function MovieDetailPage() {
       await removeRating(movie.id);
       reload();
     } catch (err) {
-      setRatingError(err instanceof Error ? err.message : "Rating failed");
+      setRatingError(errorMessage(err, "Rating failed"));
     } finally {
       setRatingPending(null);
     }
@@ -135,21 +133,29 @@ export default function MovieDetailPage() {
         <Link to="/movies">← Back to movies</Link>
       </p>
       <h2>{movie.name}</h2>
-      {status === "authenticated" && (
-        <p>
-          <Link to={`/movies/${movie.id}/edit`}>Edit</Link>
-        </p>
-      )}
       {status === "authenticated" ? (
-        <div className="movieDetailWatchlist">
-          <button type="button" disabled={toggling} onClick={toggleWatchlist}>
-            {toggling
-              ? "Saving…"
-              : movie.inWatchlist
-                ? "Remove from watchlist"
-                : "Add to watchlist"}
-          </button>
-          {watchlistError && <p className="authError">{watchlistError}</p>}
+        <div className="movieDetailActions">
+          <Link className="btn btn-lg" to={`/movies/${movie.id}/edit`}>
+            Edit
+          </Link>
+          <WatchlistButton
+            size="lg"
+            movieId={movie.id}
+            inWatchlist={movie.inWatchlist}
+            onWatchlistChange={(_movieId, inWatchlist) =>
+              updateData((current) => ({ ...current, inWatchlist }))
+            }
+            onChanged={reload}
+          />
+          {isAdmin && (
+            <button
+              type="button"
+              className="btn btn-lg deleteButton"
+              onClick={() => setConfirmOpen(true)}
+            >
+              Delete
+            </button>
+          )}
         </div>
       ) : (
         <p>
@@ -182,13 +188,13 @@ export default function MovieDetailPage() {
           <dd>
             {status === "authenticated" ? (
               <span className="ratingControl">
-                {ratingValues.map((value) => (
+                {RATING_VALUES.map((value) => (
                   <button
                     type="button"
                     key={value}
                     aria-label={`Rate ${value} out of ${RATINGS.max}`}
                     aria-pressed={value === movie.userRating}
-                    className={value === movie.userRating ? "ratingActive" : ""}
+                    className={`btn btn-sm${value === movie.userRating ? " ratingActive" : ""}`}
                     disabled={ratingPending !== null}
                     onClick={() => void setRating(value)}
                   >
@@ -198,7 +204,7 @@ export default function MovieDetailPage() {
                 {movie.userRating != null && (
                   <button
                     type="button"
-                    className="ratingRemove"
+                    className="btn btn-sm ratingRemove"
                     disabled={ratingPending !== null}
                     onClick={() => void clearRating()}
                   >
@@ -215,6 +221,18 @@ export default function MovieDetailPage() {
           </dd>
         </div>
       </dl>
+      {confirmOpen && (
+        <ConfirmDialog
+          title={`Delete “${movie.name}”?`}
+          message="This also removes its ratings and watchlist entries. This cannot be undone."
+          confirmLabel="Delete"
+          pendingLabel="Deleting…"
+          pending={deletePending}
+          error={deleteError}
+          onConfirm={() => void confirmDelete()}
+          onClose={() => setConfirmOpen(false)}
+        />
+      )}
     </section>
   );
 }

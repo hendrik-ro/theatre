@@ -36,7 +36,9 @@ export default function ErrorElement() {
       </h2>
       <p>{info.text}</p>
       <div>
-        <button onClick={() => navigate("/")}>Back Home</button>
+        <button className="btn" onClick={() => navigate("/")}>
+          Back Home
+        </button>
       </div>
     </div>
   );

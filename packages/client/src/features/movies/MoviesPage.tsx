@@ -13,7 +13,13 @@ import { Link } from "react-router-dom";
 import { fetchMovies, serializeMovieQuery } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
 import { useAuth } from "../auth/AuthContext";
-import { genreLabel, MoviesPagination, MoviesTable } from "./MovieTable";
+import {
+  MoviesPagination,
+  MoviesTable,
+  withWatchlistFlag,
+  type MovieSortKey,
+} from "./MovieTable";
+import { genreLabel } from "../../utils/format";
 
 // Invalid manual URLs (e.g. ?page=abc) degrade to defaults instead of
 // crashing the page.
@@ -22,18 +28,13 @@ function queryFromParams(params: URLSearchParams): MovieQuery {
   return parsed.success ? parsed.data : {};
 }
 
-type SortBy = NonNullable<MovieQuery["sortBy"]>;
-
-const SORT_OPTIONS = [
-  ["name", "Name"],
-  ["year", "Year"],
-  ["runtime", "Runtime"],
-  ["genre", "Genre"],
-  ["averageRating", "Average rating"],
-  ["userRating", "Your rating"],
-  ["createdAt", "Added"],
-  ["updatedAt", "Updated"],
-] as const satisfies ReadonlyArray<[SortBy, string]>;
+// createdAt/updatedAt have no table column, so they get these buttons
+// in the filter bar. Default direction: newest first (desc), flipping
+// on repeat clicks — same interaction as the column headers.
+const DATE_SORTS: Array<{ label: string; sortBy: MovieSortKey }> = [
+  { label: "last added", sortBy: "createdAt" },
+  { label: "last updated", sortBy: "updatedAt" },
+];
 
 export default function MoviesPage() {
   const [params, setParams] = useSearchParams();
@@ -43,7 +44,7 @@ export default function MoviesPage() {
   // refetch when auth state flips. The one cost is a second fetch on
   // first load when the session probe resolves after the page mounts.
   const { status } = useAuth();
-  const { data, error, loading, reload } = useApi(
+  const { data, error, loading, reload, updateData } = useApi(
     () => fetchMovies(query),
     `${status}:${serializeMovieQuery(query)}`,
   );
@@ -82,11 +83,11 @@ export default function MoviesPage() {
       <h2>Movies</h2>
 
       {status === "authenticated" && (
-        <p>
-          <Link to="/movies/new" className="addMovieLink">
-            + Add movie
+        <div>
+          <Link to="/movies/new" className="btn btn-lg">
+            Add a movie
           </Link>
-        </p>
+        </div>
       )}
 
       <div className="movieFilters">
@@ -99,15 +100,24 @@ export default function MoviesPage() {
         />
         <select
           aria-label="Filter by genre"
-          value={query.genre ?? ""}
+          value={query.genre === null ? "null" : (query.genre ?? "")}
           onChange={(e) => {
             const value = e.target.value;
-            // Safe: every option value is a member of the shared
-            // `genres` array the options are rendered from.
-            updateQuery({ genre: value === "" ? undefined : (value as Genre) });
+            // "" clears the filter, "null" filters movies without a
+            // genre; anything else is a member of the shared `genres`
+            // array the options are rendered from.
+            updateQuery({
+              genre:
+                value === ""
+                  ? undefined
+                  : value === "null"
+                    ? null
+                    : (value as Genre),
+            });
           }}
         >
           <option value="">All genres</option>
+          <option value="null">No genre</option>
           {genres.map((genre) => (
             <option key={genre} value={genre}>
               {genreLabel(genre)}
@@ -131,39 +141,32 @@ export default function MoviesPage() {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
         />
-        <select
-          aria-label="Sort by"
-          value={query.sortBy ?? ""}
-          onChange={(e) => {
-            const value = e.target.value;
-            // Safe: option values come from SORT_OPTIONS, typed as
-            // members of the shared sortBy enum.
-            updateQuery({
-              sortBy: value === "" ? undefined : (value as SortBy),
-            });
-          }}
-        >
-          <option value="">No sorting</option>
-          {SORT_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>
+        <span className="sortByLabel">Sort by:</span>
+        {DATE_SORTS.map(({ label, sortBy }) => {
+          const active = query.sortBy === sortBy;
+          // Effective order falls back to the server default (asc).
+          const order = query.order ?? "asc";
+          return (
+            <button
+              key={sortBy}
+              type="button"
+              className={active ? "btn btn-active" : "btn"}
+              aria-pressed={active}
+              title={`Sort by ${label}`}
+              onClick={() =>
+                updateQuery({
+                  sortBy,
+                  order: active ? (order === "asc" ? "desc" : "asc") : "desc",
+                })
+              }
+            >
               {label}
-            </option>
-          ))}
-        </select>
-        {query.sortBy && (
-          <button
-            type="button"
-            onClick={() =>
-              updateQuery({
-                order: query.order === "desc" ? "asc" : "desc",
-              })
-            }
-          >
-            {query.order === "desc" ? "↓ Desc" : "↑ Asc"}
-          </button>
-        )}
+              {active && (order === "asc" ? " ↑" : " ↓")}
+            </button>
+          );
+        })}
         {hasFilters && (
-          <button type="button" onClick={() => setParams("")}>
+          <button type="button" className="btn" onClick={() => setParams("")}>
             Clear
           </button>
         )}
@@ -172,7 +175,7 @@ export default function MoviesPage() {
       {error ? (
         <p>
           Could not load movies: {error.message}{" "}
-          <button type="button" onClick={reload}>
+          <button type="button" className="btn" onClick={reload}>
             Retry
           </button>
         </p>
@@ -187,7 +190,24 @@ export default function MoviesPage() {
           </p>
         ) : (
           <>
-            <MoviesTable movies={data.movies} />
+            <MoviesTable
+              movies={data.movies}
+              sort={{ by: query.sortBy, order: query.order }}
+              onSort={(by, order) => updateQuery({ sortBy: by, order })}
+              actions={
+                status === "authenticated"
+                  ? {
+                      // Optimistic row patch — no refetch on toggle.
+                      onWatchlistChange: (movieId, inWatchlist) =>
+                        updateData((page) =>
+                          withWatchlistFlag(page, movieId, inWatchlist),
+                        ),
+                      // Rating reloads: the average is server-computed.
+                      onChanged: reload,
+                    }
+                  : undefined
+              }
+            />
             <MoviesPagination
               page={data.page}
               totalPages={data.totalPages}

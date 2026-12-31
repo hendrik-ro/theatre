@@ -1,63 +1,69 @@
-import type { MetaData } from "@theatre/shared";
+import type { Genre, MetaData } from "@theatre/shared";
+import { Link } from "react-router-dom";
 import { fetchMetaData } from "../../api/meta";
 import { useApi } from "../../hooks/useApi";
+import { genreLabel } from "../../utils/format";
 
-interface Bar {
+interface Cell {
   label: string;
   count: number;
-}
-
-// Capitalize the genre enum values ("crime" → "Crime") for display.
-function genreLabel(genre: string): string {
-  return genre.charAt(0).toUpperCase() + genre.slice(1);
+  // Raw enum value for the filter link; null marks the "No genre" bucket.
+  genre: Genre | null;
 }
 
 // All known genres, including zero-count ones, ordered by count; the
 // server's null-genre bucket (movies without a genre) goes last.
-function genreBars(meta: MetaData): Bar[] {
+function genreCells(meta: MetaData): Cell[] {
   const countByGenre = new Map(
     meta.moviesPerGenre
       .filter((entry) => entry.genre !== null)
       .map((entry) => [entry.genre, entry.count]),
   );
 
-  const bars = meta.genres.map((genre) => ({
+  const cells: Cell[] = meta.genres.map((genre) => ({
     label: genreLabel(genre),
     count: countByGenre.get(genre) ?? 0,
+    genre,
   }));
 
   const noGenre = meta.moviesPerGenre.find((entry) => entry.genre === null);
   if (noGenre) {
-    bars.push({ label: "No genre", count: noGenre.count });
+    cells.push({ label: "No genre", count: noGenre.count, genre: null });
   }
-  return bars.sort((a, b) => b.count - a.count);
+  return cells.sort((a, b) => b.count - a.count);
 }
 
-// The server delivers year buckets newest first, with the null bucket
-// (movies without a year) sorted last; that order is kept as-is.
-function yearBars(meta: MetaData): Bar[] {
-  return meta.moviesPerYear.map((entry) => ({
-    label: entry.year === null ? "Unknown year" : String(entry.year),
-    count: entry.count,
-  }));
+const HEAT_STEPS = 4;
+
+// Zero-count genres get step 0 (neutral); otherwise 1..HEAT_STEPS by
+// count/max. Counts stay visible in every cell, so color reinforces
+// rather than solely encodes the value — no legend needed.
+function heatStep(count: number, max: number): number {
+  if (count === 0) return 0;
+  return Math.max(1, Math.ceil((count / max) * HEAT_STEPS));
 }
 
-function BarChart({ title, bars }: { title: string; bars: Bar[] }) {
-  const max = Math.max(...bars.map((bar) => bar.count), 1);
+function GenreHeatmap({ title, cells }: { title: string; cells: Cell[] }) {
+  const max = Math.max(...cells.map((cell) => cell.count), 1);
   return (
     <section className="statChart">
       <h3>{title}</h3>
-      <ul>
-        {bars.map((bar) => (
-          <li key={bar.label}>
-            <span className="statBarLabel">{bar.label}</span>
-            <span className="statBarTrack">
-              <span
-                className="statBarFill"
-                style={{ width: `${(bar.count / max) * 100}%` }}
-              />
-            </span>
-            <span className="statBarCount">{bar.count}</span>
+      <ul className="genreHeat">
+        {cells.map((cell) => (
+          <li key={cell.label}>
+            <Link
+              className={`heatCell heat${heatStep(cell.count, max)}`}
+              // The API maps genre=null to movies without a genre.
+              to={
+                cell.genre === null
+                  ? "/movies?genre=null"
+                  : `/movies?genre=${cell.genre}`
+              }
+              title={`${cell.label}: ${cell.count} movies — click to filter the movies list`}
+            >
+              <span className="heatCount">{cell.count}</span>
+              <span className="heatLabel">{cell.label}</span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -70,18 +76,18 @@ export default function Statistics() {
 
   if (error) {
     return (
-      <section className="statistics">
-        <h2>Statistics</h2>
+      <section className="statistics" aria-label="Library statistics">
         <p>Could not load statistics: {error.message}</p>
-        <button onClick={reload}>Retry</button>
+        <button className="btn" onClick={reload}>
+          Retry
+        </button>
       </section>
     );
   }
 
   if (loading || !meta) {
     return (
-      <section className="statistics">
-        <h2>Statistics</h2>
+      <section className="statistics" aria-label="Library statistics">
         <p>Loading…</p>
       </section>
     );
@@ -89,8 +95,7 @@ export default function Statistics() {
 
   if (meta.movieCount === 0) {
     return (
-      <section className="statistics">
-        <h2>Statistics</h2>
+      <section className="statistics" aria-label="Library statistics">
         <p>
           No movies in the library yet — statistics will appear once movies are
           added.
@@ -100,18 +105,13 @@ export default function Statistics() {
   }
 
   return (
-    <section className="statistics">
-      <h2>Statistics</h2>
-      <div className="statCards">
-        <div className="statCard">
-          <span className="statValue">{meta.movieCount}</span>
-          <span className="statLabel">
-            {meta.movieCount === 1 ? "movie" : "movies"} in the library
-          </span>
-        </div>
-      </div>
-      <BarChart title="Movies per year" bars={yearBars(meta)} />
-      <BarChart title="Movies per genre" bars={genreBars(meta)} />
+    <section className="statistics" aria-label="Library statistics">
+      <GenreHeatmap title="Movies per genre" cells={genreCells(meta)} />
+
+      <p className="statTotal">
+        Movies in library:{" "}
+        <span className="statTotalValue">{meta.movieCount}</span>
+      </p>
     </section>
   );
 }

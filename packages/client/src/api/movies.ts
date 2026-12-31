@@ -3,6 +3,7 @@
 // personal userRating filled in by the server.
 import { z } from "zod";
 import {
+  RATINGS,
   movieInputSchema,
   movieRatedSchema,
   movieRatingInputSchema,
@@ -14,6 +15,14 @@ import {
   type RatingValue,
 } from "@theatre/shared";
 import { apiFetch, authFetch } from "./client.js";
+
+// All selectable rating values, derived once from the shared bounds.
+// Used by every rating UI (row popup, detail page) so the control can
+// never drift from the contract.
+export const RATING_VALUES: number[] = Array.from(
+  { length: RATINGS.max - RATINGS.min + 1 },
+  (_, i) => i + RATINGS.min,
+);
 
 // JSON serialization turns the shared schemas' Date fields into ISO
 // strings; derive wire variants instead of weakening the shared
@@ -49,14 +58,15 @@ export type ApiMovieRated = z.infer<typeof apiMovieRatedSchema>;
 export type ApiMoviesPaginated = z.infer<typeof apiMoviesPaginatedSchema>;
 export type ApiRating = z.infer<typeof apiRatingSchema>;
 
-// Query values arrive URL-encoded; serialize skips null/undefined so
-// unset filters simply vanish from the query string.
+// Query values arrive URL-encoded. Undefined means "unset" and is
+// skipped; null is a real filter value ("no genre"/"no year") and
+// round-trips as the literal "null", which the shared query schema
+// maps back to null on parse.
 export function serializeMovieQuery(query: MovieQuery): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== null) {
-      params.set(key, String(value));
-    }
+    if (value === undefined) continue;
+    params.set(key, value === null ? "null" : String(value));
   }
   return params.toString();
 }
@@ -127,4 +137,13 @@ export async function removeRating(movieId: string): Promise<void> {
   await authFetch(`/movies/${movieId}/rating`, {
     method: "DELETE",
   });
+}
+
+// Delete a movie; requires an admin or super role server-side
+// (requireAdmin), and the UI only offers the button to those roles.
+// Ratings and watchlist entries cascade on the database side. Answers
+// 204, which apiFetch resolves to undefined.
+export async function deleteMovie(movieId: string): Promise<void> {
+  z.uuid().parse(movieId);
+  await authFetch(`/movies/${movieId}`, { method: "DELETE" });
 }

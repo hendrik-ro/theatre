@@ -13,6 +13,14 @@ export class ApiError extends Error {
   }
 }
 
+// Uniform mutation-error text for catch blocks: ApiError (and any
+// Error) contributes its message, anything else gets the caller's
+// fallback. Replaces the repeated `err instanceof Error ? … : …`
+// ternaries across the feature components.
+export function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 export async function apiFetch<T>(

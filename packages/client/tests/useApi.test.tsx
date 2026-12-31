@@ -76,4 +76,31 @@ describe("useApi", () => {
     expect(result.current.error?.message).toBe("boom");
     expect(result.current.data).toBeNull();
   });
+
+  it("updateData patches cached data without refetching", async () => {
+    const fetcher = vi.fn(() => Promise.resolve({ count: 1 }));
+    const { result } = renderHook(() => useApi(() => fetcher(), "key"));
+    await act(async () => {});
+
+    await act(async () => {
+      result.current.updateData((data) => ({ count: data.count + 1 }));
+    });
+    expect(result.current.data).toEqual({ count: 2 });
+    expect(fetcher).toHaveBeenCalledTimes(1); // no refetch
+  });
+
+  it("updateData is a no-op before the first response arrives", async () => {
+    const slow = deferred<string>();
+    const { result } = renderHook(() => useApi(() => slow.promise, "key"));
+
+    await act(async () => {
+      result.current.updateData((data) => data + "!");
+    });
+    expect(result.current.data).toBeNull();
+
+    await act(async () => {
+      slow.resolve("late");
+    });
+    expect(result.current.data).toBe("late"); // response wins, unpatched
+  });
 });

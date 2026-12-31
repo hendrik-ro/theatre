@@ -76,7 +76,11 @@ export default function LoginPage() {
           )}
         </label>
         {serverError && <p className="authError">{serverError}</p>}
-        <button type="submit" disabled={submitting}>
+        <button
+          type="submit"
+          className="btn btn-lg btn-primary"
+          disabled={submitting}
+        >
           {submitting ? "Logging in…" : "Log in"}
         </button>
       </form>

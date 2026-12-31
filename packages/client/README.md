@@ -18,7 +18,7 @@ src/
 ├── api/          # one typed module per endpoint family (meta, users, movies, watchlists)
 ├── app/          # App: router, providers, layout
 ├── components/   # shared UI (ErrorElement)
-├── features/     # feature folders: auth/, movies/, statistics/
+├── features/     # feature folders: auth/, landing/, movies/, statistics/
 ├── hooks/        # useApi — generic data loading for GET-style requests
 └── index.css     # hand-rolled CSS, no framework
 ```

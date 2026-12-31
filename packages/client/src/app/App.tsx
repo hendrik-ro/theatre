@@ -1,11 +1,12 @@
 import {
   Link,
+  Navigate,
   Outlet,
   createHashRouter,
   RouterProvider,
 } from "react-router-dom";
 import ErrorElement from "../components/ErrorElement";
-import Statistics from "../features/statistics/Statistics";
+import LandingPage from "../features/landing/LandingPage";
 import { AuthProvider, useAuth } from "../features/auth/AuthContext";
 import LoginPage from "../features/auth/LoginPage";
 import RegisterPage from "../features/auth/RegisterPage";
@@ -23,7 +24,6 @@ const Layout = () => {
         <Link to="/">Theatre</Link>
         <Link to="/movies">Movies</Link>
         {status === "authenticated" && <Link to="/watchlist">Watchlist</Link>}
-        <Link to="/statistics">Statistics</Link>
         {status === "authenticated" ? (
           <span className="appNavAuth">
             <span className="appNavUser">{user?.username}</span>
@@ -38,7 +38,7 @@ const Layout = () => {
           </span>
         )}
       </nav>
-      {/* Child routes (e.g. /statistics) render here */}
+      {/* Child routes render here */}
       <Outlet />
     </div>
   );
@@ -51,6 +51,10 @@ export function App() {
       element: <Layout />,
       errorElement: <ErrorElement />,
       children: [
+        // The landing page greets with the library statistics.
+        { index: true, element: <LandingPage /> },
+        // Old /statistics bookmarks land on the new home.
+        { path: "statistics", element: <Navigate to="/" replace /> },
         // Browsing is public, matching the API: list/detail/meta all
         // allow anonymous access. Personal feature routes are gated by
         // RequireAuth, matching the API's requireAuth.
@@ -67,7 +71,6 @@ export function App() {
             { path: "movies/:movieId/edit", element: <MovieFormPage /> },
           ],
         },
-        { path: "statistics", element: <Statistics /> },
         { path: "login", element: <LoginPage /> },
         { path: "register", element: <RegisterPage /> },
       ],

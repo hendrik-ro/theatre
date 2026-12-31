@@ -31,6 +31,7 @@ export default function MovieRowActions({
       />
       <button
         type="button"
+        className="btn btn-sm"
         title="Rate this movie"
         onClick={() => setRatingOpen(true)}
       >

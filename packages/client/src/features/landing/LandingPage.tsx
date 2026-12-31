@@ -20,13 +20,21 @@ export default function LandingPage() {
         </h1>
         <p>Track, rate and watchlist movies in your shared library.</p>
         <nav className="landingActions">
-          <Link to="/movies">Browse movies</Link>
+          <Link className="btn btn-lg btn-primary" to="/movies">
+            Browse movies
+          </Link>
           {authed ? (
-            <Link to="/movies/new">Add a movie</Link>
+            <Link className="btn btn-lg" to="/movies/new">
+              Add a movie
+            </Link>
           ) : (
             <>
-              <Link to="/login">Log in</Link>
-              <Link to="/register">Create an account</Link>
+              <Link className="btn btn-lg" to="/login">
+                Log in
+              </Link>
+              <Link className="btn btn-lg" to="/register">
+                Create an account
+              </Link>
             </>
           )}
         </nav>

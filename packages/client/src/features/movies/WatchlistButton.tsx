@@ -16,6 +16,8 @@ interface WatchlistButtonProps {
   inWatchlist: boolean;
   onWatchlistChange: (movieId: string, inWatchlist: boolean) => void;
   onChanged: () => void;
+  /** sm for table rows (default), lg for the detail page action row. */
+  size?: "sm" | "lg";
 }
 
 export default function WatchlistButton({
@@ -23,6 +25,7 @@ export default function WatchlistButton({
   inWatchlist,
   onWatchlistChange,
   onChanged,
+  size = "sm",
 }: WatchlistButtonProps) {
   const [toggling, setToggling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +58,7 @@ export default function WatchlistButton({
     <>
       <button
         type="button"
-        className={`watchlistButton${inWatchlist ? " watchlistActive" : ""}`}
+        className={`btn ${size === "lg" ? "btn-lg" : "btn-sm"}${inWatchlist ? " btn-active" : ""}`}
         disabled={toggling}
         aria-pressed={inWatchlist}
         title={inWatchlist ? "Remove from watchlist" : "Add to watchlist"}

@@ -24,6 +24,70 @@
   --radius-lg: 0.75rem;
 }
 
+/* Buttons: one base class + size/variant modifiers, replacing the
+   per-context button groups. Base = medium outline button on the
+   surface color; sizes sm/lg; variants primary (filled accent),
+   danger (red outline), active (accent tint for toggle states).
+   Layout contexts (flex rows, alignment) stay with their parents. */
+.btn {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-sm {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.8125rem;
+}
+
+.btn-lg {
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.btn-primary {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--color-accent-soft);
+}
+
+.btn-danger {
+  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  color: var(--color-danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  background-color: color-mix(in srgb, var(--color-danger) 12%, transparent);
+}
+
+.btn-active {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent-soft);
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -113,35 +177,8 @@ body {
   border-color: var(--color-accent);
 }
 
-.authForm button {
+.authForm .btn {
   align-self: flex-start;
-  padding: 0.5rem 1.25rem;
-  border: none;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-accent);
-  color: var(--color-bg);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.authForm button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.appNav button {
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.appNav button:hover {
-  border-color: var(--color-accent);
 }
 
 .authError {
@@ -184,18 +221,17 @@ body {
   align-items: center;
 }
 
-.moviesPage > p a:not(.addMovieLink) {
+.moviesPage > p a {
   color: var(--color-accent);
   text-decoration: none;
 }
 
-.moviesPage > p a:not(.addMovieLink):hover {
+.moviesPage > p a:hover {
   text-decoration: underline;
 }
 
 .movieFilters input,
-.movieFilters select,
-.movieFilters button {
+.movieFilters select {
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -206,14 +242,6 @@ body {
 
 .movieFilters input[type="search"] {
   flex: 1 1 12rem;
-}
-
-.movieFilters button {
-  cursor: pointer;
-}
-
-.movieFilters button:hover {
-  border-color: var(--color-accent);
 }
 
 .moviesTable {
@@ -306,25 +334,6 @@ body {
   gap: 1rem;
 }
 
-.pagination button {
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.pagination button:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.pagination button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 .pagination span {
   color: var(--color-muted);
   font-size: 0.875rem;
@@ -355,23 +364,8 @@ body {
   color: var(--color-text);
 }
 
-.movieForm button {
+.movieForm .btn {
   align-self: flex-start;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.movieForm button:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.movieForm button:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /* Movie detail */
@@ -398,35 +392,9 @@ body {
   flex-basis: 100%;
 }
 
-.movieDetailActions .editButton,
-.movieDetailActions .deleteButton,
-.movieDetailActions .watchlistButton {
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.875rem;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.movieDetailActions .editButton:hover,
-.movieDetailActions .deleteButton:hover,
-.movieDetailActions .watchlistButton:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
 .movieDetailActions .deleteButton:hover {
   border-color: var(--color-danger);
   color: var(--color-danger);
-}
-
-.movieDetailActions .watchlistButton:disabled,
-.movieDetailActions .deleteButton:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .movieFacts {
@@ -459,34 +427,17 @@ body {
   gap: 0.25rem;
 }
 
-.ratingControl button {
+.ratingControl .btn {
   min-width: 1.75rem;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
 }
 
-.ratingControl button:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.ratingControl button.ratingActive {
+.ratingActive {
   border-color: var(--color-accent);
   background-color: var(--color-accent);
   color: var(--color-on-accent);
 }
 
-.ratingControl button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.ratingControl button.ratingRemove {
+.ratingRemove {
   border-style: dashed;
   margin-left: 0.25rem;
 }
@@ -529,28 +480,6 @@ body {
   gap: 0.75rem;
   flex-wrap: wrap;
   margin-top: 0.5rem;
-}
-
-.landingActions a,
-.addMovieLink {
-  display: inline-block;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.landingActions a:hover,
-.addMovieLink:hover {
-  border-color: var(--color-accent);
-}
-
-.landingActions a:first-child {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-bg);
 }
 
 /* Statistics */
@@ -664,49 +593,10 @@ a.heatCell:hover {
   align-items: flex-end;
 }
 
-.rowActions button,
-.watchlistButton,
-.ratePopupActions button {
-  padding: 0.25rem 0.6rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-.rowActions button:hover:not(:disabled),
-.watchlistButton:hover:not(:disabled),
-.ratePopupActions button:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.rowActions button:disabled,
-.watchlistButton:disabled,
-.ratePopupActions button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .rowActions .authError {
   flex-basis: 100%;
   text-align: right;
   font-size: 0.75rem;
-}
-
-/* Saved-to-watchlist state: subtle accent tint, not a filled button.
-   Unscoped by container so it applies in the table and on the detail
-   page; placed after the container sizing rules so it wins ties. */
-.watchlistButton.watchlistActive {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
-  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-accent-soft);
-}
-
-.watchlistButton.watchlistActive:hover:not(:disabled) {
-  border-color: var(--color-accent);
 }
 
 /* Dialog panel shared by the rating popup and confirm dialogs */
@@ -752,35 +642,6 @@ a.heatCell:hover {
   margin-top: 1.25rem;
 }
 
-.confirmActions button {
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.confirmActions button:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.confirmActions button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.confirmActions .confirmDanger {
-  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
-  color: var(--color-danger);
-}
-
-.confirmActions .confirmDanger:hover:not(:disabled) {
-  border-color: var(--color-danger);
-  background-color: color-mix(in srgb, var(--color-danger) 12%, transparent);
-}
-
 /* Sortable table headers: button inherits the header typography */
 .moviesTable th button {
   padding: 0;
@@ -800,12 +661,6 @@ a.heatCell:hover {
 
 /* Active sort indication: arrow in the label plus a subtle accent */
 .moviesTable th button.sortActive {
-  color: var(--color-accent-soft);
-}
-
-.movieFilters button.sortActive {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
-  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
   color: var(--color-accent-soft);
 }
 

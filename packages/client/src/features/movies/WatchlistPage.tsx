@@ -50,7 +50,7 @@ export default function WatchlistPage() {
       {error ? (
         <p>
           Could not load your watchlist: {error.message}{" "}
-          <button type="button" onClick={reload}>
+          <button type="button" className="btn" onClick={reload}>
             Retry
           </button>
         </p>

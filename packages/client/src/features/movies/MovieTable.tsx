@@ -188,6 +188,7 @@ export function MoviesPagination(props: {
     <div className="pagination">
       <button
         type="button"
+        className="btn"
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
       >
@@ -198,6 +199,7 @@ export function MoviesPagination(props: {
       </span>
       <button
         type="button"
+        className="btn"
         disabled={page >= totalPages}
         onClick={() => onPage(page + 1)}
       >

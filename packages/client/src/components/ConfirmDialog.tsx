@@ -39,12 +39,17 @@ export default function ConfirmDialog({
       <p className="confirmMessage">{message}</p>
       {error && <p className="authError">{error}</p>}
       <div className="confirmActions">
-        <button type="button" disabled={pending} onClick={close}>
+        <button
+          type="button"
+          className="btn"
+          disabled={pending}
+          onClick={close}
+        >
           Cancel
         </button>
         <button
           type="button"
-          className="confirmDanger"
+          className="btn btn-danger"
           disabled={pending}
           onClick={onConfirm}
         >

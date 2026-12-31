@@ -78,7 +78,11 @@ export default function RegisterPage() {
           )}
         </label>
         {serverError && <p className="authError">{serverError}</p>}
-        <button type="submit" disabled={submitting}>
+        <button
+          type="submit"
+          className="btn btn-lg btn-primary"
+          disabled={submitting}
+        >
           {submitting ? "Registering…" : "Register"}
         </button>
       </form>

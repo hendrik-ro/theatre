@@ -78,7 +78,9 @@ export default function Statistics() {
     return (
       <section className="statistics" aria-label="Library statistics">
         <p>Could not load statistics: {error.message}</p>
-        <button onClick={reload}>Retry</button>
+        <button className="btn" onClick={reload}>
+          Retry
+        </button>
       </section>
     );
   }

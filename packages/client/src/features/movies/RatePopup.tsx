@@ -69,7 +69,7 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
             key={value}
             aria-label={`Rate ${value} out of ${RATINGS.max}`}
             aria-pressed={value === movie.userRating}
-            className={value === movie.userRating ? "ratingActive" : ""}
+            className={`btn btn-sm${value === movie.userRating ? " ratingActive" : ""}`}
             disabled={pending !== null}
             onClick={() => void submit(value)}
           >
@@ -81,7 +81,7 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
         <p>
           <button
             type="button"
-            className="ratingRemove"
+            className="btn btn-sm ratingRemove"
             disabled={pending !== null}
             onClick={() => void clear()}
           >
@@ -91,7 +91,7 @@ export default function RatePopup({ movie, onClose, onRated }: RatePopupProps) {
       )}
       {error && <p className="authError">{error}</p>}
       <div className="ratePopupActions">
-        <button type="button" onClick={close}>
+        <button type="button" className="btn btn-sm" onClick={close}>
           Cancel
         </button>
       </div>

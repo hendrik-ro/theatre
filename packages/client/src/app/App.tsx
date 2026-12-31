@@ -27,7 +27,11 @@ const Layout = () => {
         {status === "authenticated" ? (
           <span className="appNavAuth">
             <span className="appNavUser">{user?.username}</span>
-            <button type="button" onClick={() => void logout()}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => void logout()}
+            >
               Log out
             </button>
           </span>

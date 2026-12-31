@@ -79,7 +79,7 @@ export default function MovieDetailPage() {
             : `Could not load the movie: ${error.message}`}
         </p>
         {!notFound && (
-          <button type="button" onClick={reload}>
+          <button type="button" className="btn" onClick={reload}>
             Retry
           </button>
         )}
@@ -135,10 +135,11 @@ export default function MovieDetailPage() {
       <h2>{movie.name}</h2>
       {status === "authenticated" ? (
         <div className="movieDetailActions">
-          <Link className="editButton" to={`/movies/${movie.id}/edit`}>
+          <Link className="btn btn-lg" to={`/movies/${movie.id}/edit`}>
             Edit
           </Link>
           <WatchlistButton
+            size="lg"
             movieId={movie.id}
             inWatchlist={movie.inWatchlist}
             onWatchlistChange={(_movieId, inWatchlist) =>
@@ -149,7 +150,7 @@ export default function MovieDetailPage() {
           {isAdmin && (
             <button
               type="button"
-              className="deleteButton"
+              className="btn btn-lg deleteButton"
               onClick={() => setConfirmOpen(true)}
             >
               Delete
@@ -193,7 +194,7 @@ export default function MovieDetailPage() {
                     key={value}
                     aria-label={`Rate ${value} out of ${RATINGS.max}`}
                     aria-pressed={value === movie.userRating}
-                    className={value === movie.userRating ? "ratingActive" : ""}
+                    className={`btn btn-sm${value === movie.userRating ? " ratingActive" : ""}`}
                     disabled={ratingPending !== null}
                     onClick={() => void setRating(value)}
                   >
@@ -203,7 +204,7 @@ export default function MovieDetailPage() {
                 {movie.userRating != null && (
                   <button
                     type="button"
-                    className="ratingRemove"
+                    className="btn btn-sm ratingRemove"
                     disabled={ratingPending !== null}
                     onClick={() => void clearRating()}
                   >

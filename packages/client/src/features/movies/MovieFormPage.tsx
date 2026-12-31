@@ -201,7 +201,7 @@ function MovieForm({
         )}
       </label>
       {serverError && <p className="authError">{serverError}</p>}
-      <button type="submit" disabled={submitting}>
+      <button type="submit" className="btn btn-lg" disabled={submitting}>
         {submitting ? "Saving…" : isEdit ? "Save changes" : "Add movie"}
       </button>
     </form>

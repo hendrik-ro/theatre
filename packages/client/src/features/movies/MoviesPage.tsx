@@ -83,11 +83,11 @@ export default function MoviesPage() {
       <h2>Movies</h2>
 
       {status === "authenticated" && (
-        <p>
-          <Link to="/movies/new" className="addMovieLink">
+        <div>
+          <Link to="/movies/new" className="btn btn-lg">
             Add a movie
           </Link>
-        </p>
+        </div>
       )}
 
       <div className="movieFilters">
@@ -150,7 +150,7 @@ export default function MoviesPage() {
             <button
               key={sortBy}
               type="button"
-              className={active ? "sortActive" : ""}
+              className={active ? "btn btn-active" : "btn"}
               aria-pressed={active}
               title={`Sort by ${label}`}
               onClick={() =>
@@ -166,7 +166,7 @@ export default function MoviesPage() {
           );
         })}
         {hasFilters && (
-          <button type="button" onClick={() => setParams("")}>
+          <button type="button" className="btn" onClick={() => setParams("")}>
             Clear
           </button>
         )}
@@ -175,7 +175,7 @@ export default function MoviesPage() {
       {error ? (
         <p>
           Could not load movies: {error.message}{" "}
-          <button type="button" onClick={reload}>
+          <button type="button" className="btn" onClick={reload}>
             Retry
           </button>
         </p>

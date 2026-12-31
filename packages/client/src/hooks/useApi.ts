@@ -8,6 +8,7 @@ export interface UseApiResult<T> {
   error: Error | null;
   loading: boolean;
   reload: () => void;
+  updateData: (updater: (data: T) => T) => void;
 }
 
 interface ApiState<T> {
@@ -75,5 +76,17 @@ export function useApi<T>(
     error: loading ? null : state.error,
     loading,
     reload: () => setAttempt((a) => a + 1),
+    // Patch the cached data without refetching — for mutations whose
+    // post-condition is deterministic (e.g. a watchlist toggle: add ⇒
+    // inWatchlist true, remove ⇒ false). No-op while a fetch is in
+    // flight (data reads null then); the in-flight response brings
+    // fresh state anyway. Failures are the caller's job: revert via
+    // another updateData or reload() for authoritative state.
+    updateData: (updater) =>
+      setState((current) =>
+        current.data === null
+          ? current
+          : { ...current, data: updater(current.data) },
+      ),
   };
 }

@@ -98,7 +98,7 @@ export default function Statistics() {
   return (
     <section className="statistics" aria-label="Library statistics">
       <GenreHeatmap title="Movies per genre" cells={genreCells(meta)} />
-      
+
       <p className="statTotal">
         Movies in library:{" "}
         <span className="statTotalValue">{meta.movieCount}</span>

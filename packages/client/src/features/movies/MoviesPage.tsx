@@ -13,7 +13,12 @@ import { Link } from "react-router-dom";
 import { fetchMovies, serializeMovieQuery } from "../../api/movies";
 import { useApi } from "../../hooks/useApi";
 import { useAuth } from "../auth/AuthContext";
-import { genreLabel, MoviesPagination, MoviesTable } from "./MovieTable";
+import {
+  genreLabel,
+  MoviesPagination,
+  MoviesTable,
+  withWatchlistFlag,
+} from "./MovieTable";
 
 // Invalid manual URLs (e.g. ?page=abc) degrade to defaults instead of
 // crashing the page.
@@ -43,7 +48,7 @@ export default function MoviesPage() {
   // refetch when auth state flips. The one cost is a second fetch on
   // first load when the session probe resolves after the page mounts.
   const { status } = useAuth();
-  const { data, error, loading, reload } = useApi(
+  const { data, error, loading, reload, updateData } = useApi(
     () => fetchMovies(query),
     `${status}:${serializeMovieQuery(query)}`,
   );
@@ -187,7 +192,22 @@ export default function MoviesPage() {
           </p>
         ) : (
           <>
-            <MoviesTable movies={data.movies} />
+            <MoviesTable
+              movies={data.movies}
+              actions={
+                status === "authenticated"
+                  ? {
+                      // Optimistic row patch — no refetch on toggle.
+                      onWatchlistChange: (movieId, inWatchlist) =>
+                        updateData((page) =>
+                          withWatchlistFlag(page, movieId, inWatchlist),
+                        ),
+                      // Rating reloads: the average is server-computed.
+                      onChanged: reload,
+                    }
+                  : undefined
+              }
+            />
             <MoviesPagination
               page={data.page}
               totalPages={data.totalPages}

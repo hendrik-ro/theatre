@@ -6,7 +6,7 @@ import { movieQuerySchema } from "@theatre/shared";
 import { Link, useSearchParams } from "react-router-dom";
 import { fetchWatchlist } from "../../api/watchlists";
 import { useApi } from "../../hooks/useApi";
-import { MoviesPagination, MoviesTable } from "./MovieTable";
+import { MoviesPagination, MoviesTable, withWatchlistFlag } from "./MovieTable";
 
 export default function WatchlistPage() {
   const [params, setParams] = useSearchParams();
@@ -15,7 +15,7 @@ export default function WatchlistPage() {
   const parsed = movieQuerySchema.safeParse(Object.fromEntries(params));
   const query = parsed.success ? parsed.data : {};
   const page = params.get("page") ?? "";
-  const { data, error, loading, reload } = useApi(
+  const { data, error, loading, reload, updateData } = useApi(
     () => fetchWatchlist(query),
     page,
   );
@@ -45,7 +45,30 @@ export default function WatchlistPage() {
           </p>
         ) : (
           <>
-            <MoviesTable movies={data.movies} />
+            <MoviesTable
+              movies={data.movies}
+              actions={{
+                onWatchlistChange: (movieId, inWatchlist) =>
+                  updateData((current) => {
+                    if (inWatchlist) {
+                      return withWatchlistFlag(current, movieId, true);
+                    }
+                    // Removing from the watchlist also drops the row
+                    // (and its total) — no refetch. A failed request
+                    // reloads, restoring the authoritative list.
+                    const total = Math.max(0, current.total - 1);
+                    return {
+                      ...current,
+                      movies: current.movies.filter(
+                        (movie) => movie.id !== movieId,
+                      ),
+                      total,
+                      totalPages: Math.ceil(total / current.limit),
+                    };
+                  }),
+                onChanged: reload,
+              }}
+            />
             <MoviesPagination
               page={data.page}
               totalPages={data.totalPages}

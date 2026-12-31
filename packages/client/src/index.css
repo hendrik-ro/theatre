@@ -185,6 +185,12 @@ body {
 
 .moviesTable {
   width: 100%;
+  /* Fixed columns total 32rem; min-width guarantees Name at least ~8rem
+     and equals the 640px app cap, so the default view never scrolls.
+     Narrower containers scroll via .moviesTableScroll instead of
+     squishing the columns. */
+  min-width: 40rem;
+  table-layout: fixed;
   border-collapse: collapse;
   border: 1px solid #2a2a35;
   border-radius: 0.75rem;
@@ -194,8 +200,11 @@ body {
 
 .moviesTable th,
 .moviesTable td {
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem;
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .moviesTable th {
@@ -205,6 +214,42 @@ body {
   font-size: 0.75rem;
   letter-spacing: 0.05em;
   border-bottom: 1px solid #2a2a35;
+}
+
+/* Fixed column widths (match the colgroup in MovieTable.tsx) */
+.moviesTable .colYear {
+  width: 4rem;
+}
+
+.moviesTable .colRuntime {
+  width: 5.5rem;
+}
+
+.moviesTable .colGenre {
+  width: 5.5rem;
+}
+
+.moviesTable .colRating {
+  width: 5.5rem;
+}
+
+.moviesTable .colYours {
+  width: 4.5rem;
+}
+
+.moviesTable .colActions {
+  width: 7rem;
+}
+
+/* Name is the primary content: wrap instead of clipping. Every other
+   cell ellipsizes via the shared th/td rule above. */
+.moviesTable td:first-child {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.moviesTableScroll {
+  overflow-x: auto;
 }
 
 .moviesTable tbody tr:hover {
@@ -581,10 +626,9 @@ a.heatCell:hover {
 
 .rowActions {
   display: inline-flex;
-  gap: 0.375rem;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-end;
 }
 
 .rowActions button,

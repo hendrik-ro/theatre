@@ -121,48 +121,63 @@ export function MoviesTable({
   onSort?: (by: MovieSortKey, order: SortOrder) => void;
 }) {
   return (
-    <table className="moviesTable">
-      <thead>
-        <tr>
-          {COLUMNS.map((column) => (
-            <SortableHeader
-              key={column.sortBy}
-              column={column}
-              sort={sort}
-              onSort={onSort}
-            />
-          ))}
-          {actions && <th className="actionsHead">Actions</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {movies.map((movie) => (
-          <tr key={movie.id}>
-            <td>
-              <Link to={`/movies/${movie.id}`}>{movie.name}</Link>
-            </td>
-            <td>{movie.year ?? "—"}</td>
-            <td>{movie.runtime != null ? `${movie.runtime} min` : "—"}</td>
-            <td>{movie.genre ? genreLabel(movie.genre) : "—"}</td>
-            <td>
-              {movie.averageRating != null
-                ? `${movie.averageRating.toFixed(1)} (${movie.ratingCount})`
-                : "—"}
-            </td>
-            <td>{movie.userRating ?? "—"}</td>
-            {actions && (
-              <td className="actionsCell">
-                <MovieRowActions
-                  movie={movie}
-                  onWatchlistChange={actions.onWatchlistChange}
-                  onChanged={actions.onChanged}
-                />
-              </td>
-            )}
+    <div className="moviesTableScroll">
+      <table className="moviesTable">
+        <colgroup>
+          {/* Name takes the remaining width; the rest are fixed so
+              content never moves the columns (table-layout: fixed) */}
+          <col />
+          <col className="colYear" />
+          <col className="colRuntime" />
+          <col className="colGenre" />
+          <col className="colRating" />
+          <col className="colYours" />
+          {actions && <col className="colActions" />}
+        </colgroup>
+        <thead>
+          <tr>
+            {COLUMNS.map((column) => (
+              <SortableHeader
+                key={column.sortBy}
+                column={column}
+                sort={sort}
+                onSort={onSort}
+              />
+            ))}
+            {actions && <th className="actionsHead">Actions</th>}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {movies.map((movie) => (
+            <tr key={movie.id}>
+              <td>
+                <Link to={`/movies/${movie.id}`} title={movie.name}>
+                  {movie.name}
+                </Link>
+              </td>
+              <td>{movie.year ?? "—"}</td>
+              <td>{movie.runtime != null ? `${movie.runtime} min` : "—"}</td>
+              <td>{movie.genre ? genreLabel(movie.genre) : "—"}</td>
+              <td>
+                {movie.averageRating != null
+                  ? `${movie.averageRating.toFixed(1)} (${movie.ratingCount})`
+                  : "—"}
+              </td>
+              <td>{movie.userRating ?? "—"}</td>
+              {actions && (
+                <td className="actionsCell">
+                  <MovieRowActions
+                    movie={movie}
+                    onWatchlistChange={actions.onWatchlistChange}
+                    onChanged={actions.onChanged}
+                  />
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

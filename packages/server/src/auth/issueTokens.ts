@@ -5,7 +5,7 @@ import { setAuthCookies } from "./cookies.js";
 import { createRefreshToken } from "../db/queries/refreshTokens.js";
 import { hashToken } from "./hash.js";
 
-export async function issueTokens(res: Response, user: User): Promise<void> {
+export function createTokenPair(user: User) {
   const access = signToken({
     userId: user.id,
     username: user.username,
@@ -18,6 +18,12 @@ export async function issueTokens(res: Response, user: User): Promise<void> {
   });
 
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_MAX_AGE_MS);
+
+  return { access, refresh, expiresAt };
+}
+
+export async function issueTokens(res: Response, user: User): Promise<void> {
+  const { access, refresh, expiresAt } = createTokenPair(user);
   await createRefreshToken(user.id, hashToken(refresh), expiresAt);
 
   setAuthCookies(res, access, refresh);

@@ -14,6 +14,7 @@ export async function createRefreshToken(
 
 // Returns the owning user id only while the token is active: revoked or
 // expired rows never match, so a replayed stolen token refreshes nothing.
+// Obsolete with atomical rotation.
 export async function getUserIdByRefreshToken(
   hash: string,
 ): Promise<string | undefined> {
@@ -28,6 +29,43 @@ export async function getUserIdByRefreshToken(
       ),
     );
   return firstOrUndefined(result)?.userId;
+}
+
+export interface RefreshTokenReplacement {
+  tokenHash: string;
+  expiresAt: Date;
+}
+
+export async function rotateRefreshToken(
+  hash: string,
+  expectedUserId: string,
+  replacement: RefreshTokenReplacement,
+): Promise<boolean> {
+  assertUUID(expectedUserId);
+  // Atomically consume the old token.
+  return db.transaction(async (tx) => {
+    const [consumed] = await tx
+      .update(refreshTokens)
+      .set({ revoked: true })
+      .where(
+        and(
+          eq(refreshTokens.tokenHash, hash),
+          eq(refreshTokens.userId, expectedUserId),
+          eq(refreshTokens.revoked, false),
+          gt(refreshTokens.expiresAt, new Date()),
+        ),
+      )
+      .returning({ userId: refreshTokens.userId });
+
+    if (!consumed) return false;
+
+    await tx.insert(refreshTokens).values({
+      userId: consumed.userId,
+      tokenHash: replacement.tokenHash,
+      expiresAt: replacement.expiresAt,
+    });
+    return true;
+  });
 }
 
 export async function revokeAllRefreshTokens(userId: string): Promise<void> {

@@ -19,16 +19,17 @@ import {
 } from "../db/queries/users.js";
 import { logEvent } from "../logger.js";
 import { requestId, requireUser } from "./helpers.js";
-import { issueTokens } from "../auth/issueTokens.js";
+import { createTokenPair, issueTokens } from "../auth/issueTokens.js";
 import {
-  getUserIdByRefreshToken,
   revokeAllRefreshTokens,
   revokeRefreshToken,
+  rotateRefreshToken,
 } from "../db/queries/refreshTokens.js";
 import {
   clearAuthCookies,
   getCookie,
   REFRESH_COOKIE_NAME,
+  setAuthCookies,
 } from "../auth/cookies.js";
 import { HttpError } from "../utils/errors.js";
 import { verifyRefreshToken } from "../auth/jwt.js";
@@ -134,17 +135,7 @@ export const usersRefresh: AsyncRequestHandler = async (req, res) => {
   }
 
   const payload = verifyRefreshToken(token, requestId(res));
-  const rowUserId = await getUserIdByRefreshToken(hashToken(token));
-  if (!rowUserId || rowUserId !== payload.userId) {
-    logEvent("token_refresh_rejected", {
-      requestId: requestId(res),
-      userId: payload.userId,
-      reason: !rowUserId ? "unknown_token" : "user_mismatch",
-    });
-    throw new HttpError(401, "Invalid refresh token");
-  }
-
-  const user = await getUserById(rowUserId);
+  const user = await getUserById(payload.userId);
   if (!user) {
     logEvent("token_refresh_rejected", {
       requestId: requestId(res),
@@ -153,10 +144,22 @@ export const usersRefresh: AsyncRequestHandler = async (req, res) => {
     });
     throw new HttpError(401, "Invalid refresh token");
   }
+  // Atomic rotation of refresh token
+  const replacement = createTokenPair(user);
+  const rotated = await rotateRefreshToken(hashToken(token), payload.userId, {
+    tokenHash: hashToken(replacement.refresh),
+    expiresAt: replacement.expiresAt,
+  });
+  if (!rotated) {
+    logEvent("token_refresh_rejected", {
+      requestId: requestId(res),
+      userId: payload.userId,
+      reason: "invalid_token",
+    });
+    throw new HttpError(401, "Invalid refresh token");
+  }
 
-  const hash = hashToken(token);
-  await revokeRefreshToken(user.id, hash);
-  await issueTokens(res, user);
+  setAuthCookies(res, replacement.access, replacement.refresh);
 
   logEvent("token_refresh", {
     requestId: requestId(res),

@@ -77,6 +77,57 @@ describe("GET /movies", () => {
     }
   });
 
+  it("filters by genre=null", async () => {
+    const res = await request(app).get("/movies?genre=null");
+
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(1);
+    for (const movie of res.body.movies) {
+      expect(movie.genre).toBeNull();
+    }
+  });
+
+  it("filters by year=null", async () => {
+    const res = await request(app).get("/movies?year=null");
+
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(2);
+    for (const movie of res.body.movies) {
+      expect(movie.year).toBeNull();
+    }
+  });
+
+  it("filters by minimum average rating", async () => {
+    const res = await request(app).get("/movies?averageRating=9");
+
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(1);
+    expect(res.body.movies).toHaveLength(1);
+    expect(res.body.movies[0]).toMatchObject({
+      name: "The Godfather",
+      averageRating: 9,
+    });
+  });
+
+  it("filters by averageRating=null", async () => {
+    const res = await request(app).get("/movies?averageRating=null");
+
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(18);
+    for (const movie of res.body.movies) {
+      expect(movie.averageRating).toBeNull();
+      expect(movie.ratingCount).toBe(0);
+    }
+  });
+
+  it("strips unrecognized query keys", async () => {
+    const res = await request(app).get("/movies?limit=1&unknown=value");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ limit: 1, total: 22 });
+    expect(res.body.movies).toHaveLength(1);
+  });
+
   it("searches names case-insensitively", async () => {
     const res = await request(app).get("/movies?search=matrix");
 

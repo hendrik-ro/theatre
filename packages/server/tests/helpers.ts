@@ -46,7 +46,7 @@ const TEST_MOVIES: MovieInput[] = [
     genre: "western",
   },
   { name: "Unforgiven", year: 1992, runtime: 130, genre: "western" },
-  { name: "Before Sunrise", year: 1995, runtime: 101, genre: "romance" },
+  { name: "Before Sunrise", year: 1995, runtime: 101, genre: undefined },
   { name: "Casablanca", year: 1942, runtime: 102, genre: "romance" },
   { name: "La La Land", year: 2016, runtime: 128, genre: "musical" },
   {

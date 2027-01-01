@@ -120,13 +120,14 @@ Authenticated callers receive their own values; anonymous callers receive
 | `year`          | int or null  | Exact year, or `null` for no year                                                                            |
 | `sortBy`        | enum         | name, year, runtime, genre, averageRating, userRating, createdAt, updatedAt; nullable columns sort null last |
 | `order`         | enum         | asc (default) / desc; id breaks ties deterministically                                                       |
-| `averageRating` | int          | Minimum average, 1–10                                                                                        |
+| `averageRating` | int or null  | Minimum average, 1–10, or `null` for unrated movies                                                          |
 | `userRating`    | int          | Exact rating, 1–10; auth required, otherwise 400                                                             |
 | `search`        | string       | Case-insensitive name substring, max 100 chars                                                               |
 
-`sortBy=userRating` also requires auth and answers 400 otherwise. The current
-schema accepts `null` only for `genre` and `year`. Paginated responses are
-`{ movies, page, limit, total, totalPages }`.
+`sortBy=userRating` also requires auth and answers 400 otherwise. The schema
+accepts `null` for `genre`, `year`, and `averageRating`. Unrecognized query keys
+are stripped; invalid values for declared fields are rejected. Paginated
+responses are `{ movies, page, limit, total, totalPages }`.
 
 ### Admin
 
@@ -147,10 +148,11 @@ recovers a lost super account. Admins grow the admin set; only supers shrink it.
   header; refresh uses only the `theatre.refresh` cookie. Cookies are httpOnly,
   SameSite=Lax, and Secure in production.
 - Refresh tokens are SHA-256 hashes, one per device/session. Login and refresh
-  issue new rows; rotation revokes the presented token before replacement, and
-  sequential replay is rejected. Logout revokes the calling device;
-  `logout_all` and password change revoke all user tokens. Outstanding access
-  JWTs remain valid until natural expiry.
+  issue new rows; rotation atomically consumes the presented token and inserts
+  its replacement in one transaction, so sequential and concurrent replay are
+  rejected. Logout revokes the calling device; `logout_all` and password change
+  revoke all user tokens. Outstanding access JWTs remain valid until natural
+  expiry.
 - The first registered user becomes super through an atomic claim in the same
   transaction as the user insert. No seed script exists; see [Admin](#admin).
 

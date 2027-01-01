@@ -77,12 +77,9 @@ export const movieQuerySchema = z.object({
     ])
     .optional(),
   order: z.enum(["asc", "desc"]).optional(),
-  averageRating: z.coerce
-    .number()
-    .int()
-    .min(RATINGS.min)
-    .max(RATINGS.max)
-    .optional(),
+  averageRating: fromQueryString(
+    z.coerce.number().int().min(RATINGS.min).max(RATINGS.max),
+  ),
   userRating: z.coerce
     .number()
     .int()

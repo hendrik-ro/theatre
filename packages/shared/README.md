@@ -62,10 +62,11 @@ This derivation, consumer type checks, and wire-schema tests help prevent drift.
 
 ### Query strings
 
-`movieQuerySchema` coerces numeric fields and validates enums. For `genre` and
-`year` only, `"null"` becomes `null` (match absent values) and `""` becomes
-`undefined`. Other fields do not accept `"null"` as null. Invalid declared values
-are rejected; unrecognized keys are stripped by the plain `z.object`.
+`movieQuerySchema` coerces numeric fields and validates enums. For `genre`,
+`year`, and `averageRating`, `"null"` becomes `null` (match absent values) and
+`""` becomes `undefined`. Other fields do not accept `"null"` as null. Invalid
+declared values are rejected; unrecognized keys are stripped by the plain
+`z.object`.
 
 The server parses query strings with this schema. The client builds them from
 `MovieQuery` with `serializeMovieQuery()` in `src/api/movies.ts`.

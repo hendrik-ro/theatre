@@ -313,5 +313,26 @@ describe("/users", () => {
         .set("Cookie", refreshCookie);
       expect(replay.status).toBe(401);
     });
+
+    it("rejects concurrent requests with same token", async () => {
+      await request(app).post("/users/register").send(registerInput);
+      const login = await request(app).post("/users/login").send({
+        username: registerInput.username,
+        password: registerInput.password,
+      });
+      const refreshCookie = setCookies(login).find((cookie) =>
+        cookie.startsWith("theatre.refresh"),
+      );
+      if (!refreshCookie) throw new Error("no refresh cookie was set");
+
+      const sendRequest = () =>
+        request(app).post("/users/refresh").set("Cookie", refreshCookie);
+      // send two concurrent refresh requests
+      const [first, second] = await Promise.all([sendRequest(), sendRequest()]);
+
+      expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+        200, 401,
+      ]);
+    });
   });
 });

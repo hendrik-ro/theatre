@@ -1,7 +1,7 @@
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "../index.js";
 import { refreshTokens } from "../schema/refreshTokens.sql.js";
-import { assertUUID, firstOrUndefined } from "./utils.js";
+import { assertUUID } from "./utils.js";
 
 export async function createRefreshToken(
   userId: string,
@@ -12,22 +12,41 @@ export async function createRefreshToken(
   await db.insert(refreshTokens).values({ userId, tokenHash, expiresAt });
 }
 
-// Returns the owning user id only while the token is active: revoked or
-// expired rows never match, so a replayed stolen token refreshes nothing.
-export async function getUserIdByRefreshToken(
+export interface RefreshTokenReplacement {
+  tokenHash: string;
+  expiresAt: Date;
+}
+
+export async function rotateRefreshToken(
   hash: string,
-): Promise<string | undefined> {
-  const result = await db
-    .select()
-    .from(refreshTokens)
-    .where(
-      and(
-        eq(refreshTokens.tokenHash, hash),
-        eq(refreshTokens.revoked, false),
-        gt(refreshTokens.expiresAt, new Date()),
-      ),
-    );
-  return firstOrUndefined(result)?.userId;
+  expectedUserId: string,
+  replacement: RefreshTokenReplacement,
+): Promise<boolean> {
+  assertUUID(expectedUserId);
+  // Atomically consume the old token.
+  return db.transaction(async (tx) => {
+    const [consumed] = await tx
+      .update(refreshTokens)
+      .set({ revoked: true })
+      .where(
+        and(
+          eq(refreshTokens.tokenHash, hash),
+          eq(refreshTokens.userId, expectedUserId),
+          eq(refreshTokens.revoked, false),
+          gt(refreshTokens.expiresAt, new Date()),
+        ),
+      )
+      .returning({ userId: refreshTokens.userId });
+
+    if (!consumed) return false;
+
+    await tx.insert(refreshTokens).values({
+      userId: consumed.userId,
+      tokenHash: replacement.tokenHash,
+      expiresAt: replacement.expiresAt,
+    });
+    return true;
+  });
 }
 
 export async function revokeAllRefreshTokens(userId: string): Promise<void> {

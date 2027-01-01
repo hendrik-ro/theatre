@@ -1,3 +1,11 @@
+## [2.1.1](https://github.com/hendrik-ro/theatre/compare/v2.1.0...v2.1.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **server:** atomical refresh token rotation ([c8fd2d6](https://github.com/hendrik-ro/theatre/commit/c8fd2d617507a6d80d132c99855f95db7389ba9d))
+* **server:** average rating queries allow for null ([8709486](https://github.com/hendrik-ro/theatre/commit/87094869d06b1bef9662b6997e3c634fd3341896))
+
 # [2.1.0](https://github.com/hendrik-ro/theatre/compare/v2.0.0...v2.1.0) (2026-12-31)
 
 

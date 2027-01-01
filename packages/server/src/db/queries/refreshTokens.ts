@@ -1,7 +1,7 @@
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "../index.js";
 import { refreshTokens } from "../schema/refreshTokens.sql.js";
-import { assertUUID, firstOrUndefined } from "./utils.js";
+import { assertUUID } from "./utils.js";
 
 export async function createRefreshToken(
   userId: string,
@@ -10,25 +10,6 @@ export async function createRefreshToken(
 ): Promise<void> {
   assertUUID(userId);
   await db.insert(refreshTokens).values({ userId, tokenHash, expiresAt });
-}
-
-// Returns the owning user id only while the token is active: revoked or
-// expired rows never match, so a replayed stolen token refreshes nothing.
-// Obsolete with atomical rotation.
-export async function getUserIdByRefreshToken(
-  hash: string,
-): Promise<string | undefined> {
-  const result = await db
-    .select()
-    .from(refreshTokens)
-    .where(
-      and(
-        eq(refreshTokens.tokenHash, hash),
-        eq(refreshTokens.revoked, false),
-        gt(refreshTokens.expiresAt, new Date()),
-      ),
-    );
-  return firstOrUndefined(result)?.userId;
 }
 
 export interface RefreshTokenReplacement {

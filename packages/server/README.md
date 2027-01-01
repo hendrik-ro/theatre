@@ -148,10 +148,11 @@ recovers a lost super account. Admins grow the admin set; only supers shrink it.
   header; refresh uses only the `theatre.refresh` cookie. Cookies are httpOnly,
   SameSite=Lax, and Secure in production.
 - Refresh tokens are SHA-256 hashes, one per device/session. Login and refresh
-  issue new rows; rotation revokes the presented token before replacement, and
-  sequential replay is rejected. Logout revokes the calling device;
-  `logout_all` and password change revoke all user tokens. Outstanding access
-  JWTs remain valid until natural expiry.
+  issue new rows; rotation atomically consumes the presented token and inserts
+  its replacement in one transaction, so sequential and concurrent replay are
+  rejected. Logout revokes the calling device; `logout_all` and password change
+  revoke all user tokens. Outstanding access JWTs remain valid until natural
+  expiry.
 - The first registered user becomes super through an atomic claim in the same
   transaction as the user insert. No seed script exists; see [Admin](#admin).
 
